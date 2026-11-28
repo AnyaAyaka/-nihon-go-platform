@@ -1,6 +1,7 @@
 import Stripe from 'stripe'
 import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { resolvePriceId } from '../../../lib/pricing2027'
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY)
 const supabase = createClient(
@@ -26,7 +27,9 @@ function getTierCoupon(tier) {
 
 export async function POST(request) {
   try {
-    const { priceId, userId } = await request.json()
+    const { priceId: requestedPriceId, userId } = await request.json()
+    // 2027年1月1日の価格切り替え。端末の時計に関係なく、その時点の価格で決済する
+    const priceId = resolvePriceId(requestedPriceId)
     
     // ユーザーのティアを取得
     let tierCoupon = null

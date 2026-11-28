@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '../../lib/supabase'
 import { useRouter } from 'next/navigation'
+import { applyPricing } from '../../lib/pricing2027'
 
 export default function SubscriptionPage() {
   const [user, setUser] = useState(null)
@@ -16,35 +17,35 @@ export default function SubscriptionPage() {
   const router = useRouter()
 
   // Premium: Ayaka のオンライン単発のみ。講師 lesson_types に 'premium' を持つ講師だけが予約対象
-  const premiumPlans = [
+  const premiumPlans = applyPricing([
     { id: 'premium_single', name: 'Premium Session with Ayaka', price: 40, tickets: 1, description: 'Online one-to-one with Ayaka (founder) - pay as you go - 55 min', priceId: 'price_1UG25BD1Jzw9CFosBTowJkZL' }
-  ]
+  ])
 
-  const onlinePlans = [
+  const onlinePlans = applyPricing([
     { id: 'trial', name: 'Online Trial', price: 23, tickets: 1, description: 'First-time students only - 55 min', priceId: 'price_1SKoIUD1Jzw9CFosLC6YJDbE' },
     { id: 'online_single', name: 'Online Single', price: 35, tickets: 1, description: 'Pay as you go - 55 min', priceId: 'price_1THK0jD1Jzw9CFosdvfDwLmB' },
     { id: 'online', name: 'Online 4-Pack', price: 120, tickets: 4, description: '£30/lesson - Save £20 - 55 min', priceId: 'price_1SKoMdD1Jzw9CFossg3r23ni', popular: true }
-  ]
+  ])
 
   // ペア（2名同時受講）。1枚のチケットで2名分のレッスンを消化する
-  const onlinePairPlans = [
+  const onlinePairPlans = applyPricing([
     { id: 'online_trial_pair', name: 'Online Trial (2 learners)', price: 32, tickets: 1, learners: 2, description: 'First-time students only - £16 each - 55 min', priceId: 'price_1TzfwUD1Jzw9CFosbMzoijj6', newOnly: true },
     { id: 'online_pair_single', name: 'Online Single (2 learners)', price: 49, tickets: 1, learners: 2, description: 'Pay as you go - £24.50 each - 55 min', priceId: 'price_1TzfxKD1Jzw9CFos2aN50tfv' },
     { id: 'online_pair', name: 'Online 4-Pack (2 learners)', price: 168, tickets: 4, learners: 2, description: '£21 each per lesson - 55 min', priceId: 'price_1TzfyPD1Jzw9CFos3GjCTV28', popular: true }
-  ]
+  ])
 
   // newOnly: true のカードは「対面が完全に初めての人」だけに表示する
-  const inPersonPlans = [
+  const inPersonPlans = applyPricing([
     { id: 'inperson_trial', name: 'In-Person Trial', price: 40, tickets: 1, description: 'First-time in-person students only - London or Manchester - 55 min', priceId: 'price_1Tg5GnD1Jzw9CFosPU2Jach9', newOnly: true },
     { id: 'inperson_single', name: 'In-Person Single', price: 50, tickets: 1, description: 'Pay as you go - London or Manchester - 55 min', priceId: 'price_1THK10D1Jzw9CFosCXP59bx0' },
     { id: 'inperson', name: 'In-Person 4-Pack', price: 180, tickets: 4, description: '£45/lesson - Save £20 - London or Manchester - 55 min', priceId: 'price_1SKoNHD1Jzw9CFos5bXzv5br', popular: true }
-  ]
+  ])
 
-  const inPersonPairPlans = [
+  const inPersonPairPlans = applyPricing([
     { id: 'inperson_trial_pair', name: 'In-Person Trial (2 learners)', price: 60, tickets: 1, learners: 2, description: 'First-time in-person students only - £30 each - London or Manchester - 55 min', priceId: 'price_1TzfeGD1Jzw9CFos3Jp96S8A', newOnly: true },
     { id: 'inperson_pair_single', name: 'In-Person Single (2 learners)', price: 70, tickets: 1, learners: 2, description: 'Pay as you go - £35 each - London or Manchester - 55 min', priceId: 'price_1TzfgLD1Jzw9CFosW5qXrqMn' },
     { id: 'inperson_pair', name: 'In-Person 4-Pack (2 learners)', price: 260, tickets: 4, learners: 2, description: '£32.50 each per lesson - London or Manchester - 55 min', priceId: 'price_1TzfhND1Jzw9CFospXLOaebd', popular: true }
-  ]
+  ])
 
   useEffect(() => {
     checkUser()
