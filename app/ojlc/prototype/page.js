@@ -4,7 +4,7 @@
    ・どこからもリンクしない。検索にも出さない（layout.js で noindex）。
    ・講師のアカウントでサインインした人だけが開ける。
    ・話す14問、聞く10問、読む10問を、設計図の順番でつなぐ。
-   ・録音はこのブラウザの中にだけ置く。サーバーには送らない。
+   ・録音は非公開の置き場所に保存する。聞けるのは本人と講師だけ。
    設計図: https://claude.ai/artifact/DsptwcpvELUF5XMmf3zLdQ */
 
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -87,6 +87,9 @@ function startRecorder(stream) {
     stop: () => { if (rec.state !== 'inactive') rec.stop(); return stopped }
   }
 }
+
+const BUCKET = 'ojlc-recordings'
+const mimeOf = blob => (blob.type || 'audio/webm').split(';')[0]
 
 const ext = blob => (blob.type.includes('mp4') ? 'm4a' : blob.type.includes('ogg') ? 'ogg' : 'webm')
 
@@ -396,7 +399,7 @@ function MicCheck({ stream, setStream, onDone }) {
 
 /* ---------- 結果 ---------- */
 
-function Result({ answers, recordings }) {
+function Result({ answers, recordings, saving, uploads, onRetry }) {
   const mark = list => list.map(it => {
     const a = answers[it.id]
     return { it, value: a ? a.value : null, ok: !!a && a.value === it.answer, failed: !!(a && a.audioFailed) }
@@ -435,9 +438,24 @@ function Result({ answers, recordings }) {
       {table('Listening', lis)}
       {table('Reading', rea)}
       <h2>Speaking: {speakingItems.filter(s => recordings[s.id]).length} / {speakingItems.length} recordings</h2>
-      <div className="oj-warn">
-        The recordings are kept in this browser only. They disappear when you close or reload this page. Download the ones you want to keep.
-      </div>
+      {saving === 'off' && (
+        <div className="oj-warn">
+          The recordings are kept in this browser only. They disappear when you close or reload this page.
+        </div>
+      )}
+      {saving !== 'off' && (() => {
+        const ids = speakingItems.map(s => s.id).filter(id => recordings[id])
+        const ok = ids.filter(id => uploads[id] === 'ok').length
+        const bad = ids.filter(id => uploads[id] === 'failed').length
+        return (
+          <div className="oj-warn">
+            Saved for scoring: {ok} of {ids.length} recordings.
+            {ok < ids.length && bad === 0 && ' Please keep this page open until all are saved.'}
+            {bad > 0 && <> {bad} could not be saved. <button type="button" className="oj-btn ghost" style={{ padding: '4px 12px', marginLeft: 8 }} onClick={onRetry}>Try again</button></>}
+            {saving === 'failed' && ' The result could not be saved. Please tell your teacher.'}
+          </div>
+        )
+      })()}
       {speakingItems.map(s => {
         const r = recordings[s.id]
         return (
@@ -447,6 +465,7 @@ function Result({ answers, recordings }) {
               ? <>
                   <audio controls src={r.url} />
                   <a href={r.url} download={`ojlc-${s.id}.${ext(r.blob)}`}>Download</a>
+                  {saving !== 'off' && <span className="oj-small">{uploads[s.id] === 'ok' ? 'Saved' : uploads[s.id] === 'failed' ? 'Not saved' : 'Saving'}</span>}
                 </>
               : <span className="oj-small">No recording</span>}
           </div>
@@ -479,13 +498,21 @@ export default function OjlcPrototypePage() {
   const [answers, setAnswers] = useState({})
   const [recordings, setRecordings] = useState({})
   const [time, setTime] = useState(null)
+  const [name, setName] = useState('')
+  const [uploads, setUploads] = useState({})        // 問題番号 → 'ok' | 'failed'
+  const [saving, setSaving] = useState('off')       // off | on | failed
+  const userRef = useRef(null)
+  const attemptRef = useRef(null)
+  const pathsRef = useRef({})
+  const blobsRef = useRef({})
 
   useEffect(() => {
     (async () => {
-      // 手元で動かすとき（開発用）はサインインなしで開ける。本番では講師だけ
+      // 手元で動かすとき（開発用）はサインインなしで開ける。保存もしない。本番では講師だけ
       if (process.env.NODE_ENV !== 'production') { setGate('ok'); return }
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) { setGate('guest'); return }
+      userRef.current = user
       const { data } = await supabase.from('teachers').select('id').eq('user_id', user.id).maybeSingle()
       setGate(data ? 'ok' : 'denied')
     })()
@@ -507,10 +534,61 @@ export default function OjlcPrototypePage() {
 
   const next = () => { setIdx(i => Math.min(i + 1, steps.length - 1)); window.scrollTo(0, 0) }
   const saveAnswer = a => { setAnswers(prev => ({ ...prev, [a.id]: a })); next() }
+
+  // 受験の記録を1行作る。話すパートを始める直前に呼ぶ
+  const startAttempt = async () => {
+    const user = userRef.current
+    if (!user) return
+    const id = crypto.randomUUID()
+    const { error } = await supabase.from('ojlc_attempts').insert({
+      id, user_id: user.id, version: LR.version, taker_name: name.trim() || null,
+      user_agent: navigator.userAgent.slice(0, 300)
+    })
+    if (error) { setSaving('failed'); return }
+    attemptRef.current = id
+    setSaving('on')
+  }
+
+  // 録音を1本送る。試験の進行は止めない
+  const upload = async (id, blob) => {
+    const user = userRef.current
+    if (!user || !attemptRef.current) return
+    const path = `${user.id}/${attemptRef.current}/${id}.${ext(blob)}`
+    const { error } = await supabase.storage.from(BUCKET).upload(path, blob, { contentType: mimeOf(blob), upsert: false })
+    const ok = !error || /exists/i.test(error.message || '')
+    if (ok) pathsRef.current[id] = path
+    setUploads(prev => ({ ...prev, [id]: ok ? 'ok' : 'failed' }))
+  }
+
   const saveRecording = r => {
+    blobsRef.current[r.id] = r.blob
     setRecordings(prev => ({ ...prev, [r.id]: { ...r, url: URL.createObjectURL(r.blob) } }))
+    upload(r.id, r.blob)
     next()
   }
+
+  const retryUploads = async () => {
+    const failed = Object.keys(uploads).filter(id => uploads[id] === 'failed')
+    setUploads(prev => { const n = { ...prev }; failed.forEach(id => delete n[id]); return n })
+    for (const id of failed) await upload(id, blobsRef.current[id])
+  }
+
+  // 結果の画面に来たら、答えと点数を記録する。録音が送り終わるたびに場所も書き足す
+  const uploadedCount = Object.values(uploads).filter(v => v === 'ok').length
+  useEffect(() => {
+    if (step.type !== 'result' || !attemptRef.current) return
+    const points = list => list.filter(it => answers[it.id] && answers[it.id].value === it.answer).length * 2.5
+    const plain = {}
+    for (const k of Object.keys(answers)) plain[k] = { value: answers[k].value, audioFailed: !!answers[k].audioFailed }
+    supabase.from('ojlc_attempts').update({
+      completed_at: new Date().toISOString(),
+      answers: plain,
+      listening_points: points(LISTENING),
+      reading_points: points(READING),
+      recordings: { ...pathsRef.current }
+    }).eq('id', attemptRef.current).then(({ error }) => { if (error) setSaving('failed') })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step.type, uploadedCount])
 
   if (gate !== 'ok') {
     return (
@@ -555,7 +633,12 @@ export default function OjlcPrototypePage() {
             </ul>
             <p>Use a quiet room and a computer with a microphone. Chrome works best.</p>
             <p>Every audio plays once. You cannot go back to an earlier question.</p>
-            <p className="oj-small">Your voice is recorded in this browser only. Nothing is uploaded in this prototype.</p>
+            <p className="oj-small">Your voice is recorded and saved. Only you and Nihon GO! teachers can listen to it. It is used to score this test and to improve the test.</p>
+            <p>
+              <label>Your name<br />
+                <input value={name} onChange={e => setName(e.target.value)} maxLength={80} style={{ font: 'inherit', padding: '8px 10px', border: '1px solid #B6AF9D', width: '100%', maxWidth: 320 }} />
+              </label>
+            </p>
             <div className="oj-row"><button className="oj-btn" onClick={next}>Continue</button></div>
           </div>
         )}
@@ -572,7 +655,7 @@ export default function OjlcPrototypePage() {
               <li>Describe the picture: 1 question. Look for 10 seconds, then speak for 60 seconds.</li>
             </ul>
             <p>Answer in Japanese. Recording starts and stops by itself. The questions move on without a button.</p>
-            <div className="oj-row"><button className="oj-btn" onClick={next}>Start speaking</button></div>
+            <div className="oj-row"><button className="oj-btn" onClick={async () => { await startAttempt(); next() }}>Start speaking</button></div>
           </div>
         )}
 
@@ -601,7 +684,7 @@ export default function OjlcPrototypePage() {
 
         {step.type === 'read' && <ReadItem key={step.item.id} item={step.item} heading={step.heading} onDone={saveAnswer} onTime={setTime} />}
 
-        {step.type === 'result' && <Result answers={answers} recordings={recordings} />}
+        {step.type === 'result' && <Result answers={answers} recordings={recordings} saving={saving} uploads={uploads} onRetry={retryUploads} />}
       </div>
     </div>
   )
