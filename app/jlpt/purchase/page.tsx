@@ -8,6 +8,9 @@ import { isNativeApp } from '../../../lib/native'
 const JLPT_LEVELS = ['N5', 'N4', 'N3', 'N2', 'N1'] as const
 type JLPTLevel = typeof JLPT_LEVELS[number]
 
+// N1 のMockテストはまだ公開前（Coming Soon）。公開するまで購入ページには出さない
+const SELLABLE_LEVELS: JLPTLevel[] = ['N5', 'N4', 'N3', 'N2']
+
 const PRICE_IDS: Record<JLPTLevel, string> = {
   N5: 'price_1TISm3D1Jzw9CFosuzy82ddE',
   N4: 'price_1TISmwD1Jzw9CFosxN3Xhlzh',
@@ -18,7 +21,8 @@ const PRICE_IDS: Record<JLPTLevel, string> = {
 
 function PurchaseContent() {
   const searchParams = useSearchParams()
-  const defaultLevel = (searchParams.get('level') as JLPTLevel) || 'N3'
+  const requestedLevel = searchParams.get('level') as JLPTLevel
+  const defaultLevel: JLPTLevel = SELLABLE_LEVELS.includes(requestedLevel) ? requestedLevel : 'N3'
   const [selected, setSelected] = useState<JLPTLevel>(defaultLevel)
   const [loading, setLoading] = useState(false)
 
@@ -125,7 +129,7 @@ function PurchaseContent() {
         60-day unlimited access to all mock tests. Select your level below.
       </p>
       <div style={{ display: 'flex', gap: '8px', marginBottom: '32px' }}>
-        {JLPT_LEVELS.map((level) => (
+        {SELLABLE_LEVELS.map((level) => (
           <button
             key={level}
             onClick={() => setSelected(level)}
