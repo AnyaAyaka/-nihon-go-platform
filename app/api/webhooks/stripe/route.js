@@ -34,7 +34,18 @@ const PRICE_TO_TICKET_TYPE = {
   'price_1TzfyPD1Jzw9CFos3GjCTV28': { type: 'online_pair', tickets: 4, partySize: 2, name: 'Online 4-Pack (2 learners)', price: '£168' },
   'price_1TzfeGD1Jzw9CFos3Jp96S8A': { type: 'inperson_trial_pair', tickets: 1, partySize: 2, name: 'In-Person Trial (2 learners)', price: '£60' },
   'price_1TzfgLD1Jzw9CFosW5qXrqMn': { type: 'in_person_pair', tickets: 1, partySize: 2, name: 'In-Person Single (2 learners)', price: '£70' },
-  'price_1TzfhND1Jzw9CFospXLOaebd': { type: 'in_person_pair', tickets: 4, partySize: 2, name: 'In-Person 4-Pack (2 learners)', price: '£260' }
+  'price_1TzfhND1Jzw9CFospXLOaebd': { type: 'in_person_pair', tickets: 4, partySize: 2, name: 'In-Person 4-Pack (2 learners)', price: '£260' },
+
+  // --- 2027年1月1日からの新価格（旧価格IDは上に残す） ---
+  'price_1Ugm4WD1Jzw9CFosTJOd5QE3': { type: 'online', tickets: 1, name: 'Online Single', price: '£39' },
+  'price_1Ugm5ND1Jzw9CFosg3zMUlg5': { type: 'online', tickets: 4, name: 'Online 4-Pack', price: '£136' },
+  'price_1Ugm65D1Jzw9CFosnSB3l2AQ': { type: 'in_person', tickets: 1, name: 'In-Person Single', price: '£55' },
+  'price_1Ugm6VD1Jzw9CFosukxkUMYn': { type: 'in_person', tickets: 4, name: 'In-Person 4-Pack', price: '£196' },
+  'price_1Ugm8ZD1Jzw9CFosJNA8FPFj': { type: 'premium', tickets: 1, name: 'Premium Session with Ayaka (Online)', price: '£48' },
+  'price_1Ugm6tD1Jzw9CFos5r5RP5Tz': { type: 'online_pair', tickets: 1, partySize: 2, name: 'Online Single (2 learners)', price: '£55' },
+  'price_1Ugm7HD1Jzw9CFosDKd46XbN': { type: 'online_pair', tickets: 4, partySize: 2, name: 'Online 4-Pack (2 learners)', price: '£188' },
+  'price_1Ugm7fD1Jzw9CFos7b87w27A': { type: 'in_person_pair', tickets: 1, partySize: 2, name: 'In-Person Single (2 learners)', price: '£77' },
+  'price_1Ugm83D1Jzw9CFosoKzeeYTk': { type: 'in_person_pair', tickets: 4, partySize: 2, name: 'In-Person 4-Pack (2 learners)', price: '£280' }
 }
 
 export async function POST(request) {
