@@ -1,0 +1,608 @@
+'use client'
+
+/* OJLC 試作の受験画面（v0.1）
+   ・どこからもリンクしない。検索にも出さない（layout.js で noindex）。
+   ・講師のアカウントでサインインした人だけが開ける。
+   ・話す14問、聞く10問、読む10問を、設計図の順番でつなぐ。
+   ・録音はこのブラウザの中にだけ置く。サーバーには送らない。
+   設計図: https://claude.ai/artifact/DsptwcpvELUF5XMmf3zLdQ */
+
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { supabase } from '../../../lib/supabase'
+import '../../ng-ui.css'
+import './ojlc.css'
+import LR from './lr-items.json'
+import { PRACTICE, REPEAT, ASK, PICTURE } from './speaking'
+
+const LISTENING = LR.items.filter(i => i.skill === 'listening')
+const READING = LR.items.filter(i => i.skill === 'reading')
+
+/* ---------- 小さな道具 ---------- */
+
+const sleep = ms => new Promise(r => setTimeout(r, ms))
+
+// 1秒ずつ数える。alive() が false になったら途中でやめる
+async function countdown(sec, onTick, alive) {
+  const end = Date.now() + sec * 1000
+  while (alive()) {
+    const left = Math.max(0, end - Date.now())
+    onTick(Math.ceil(left / 1000), 1 - left / (sec * 1000))
+    if (left <= 0) return true
+    await sleep(200)
+  }
+  return false
+}
+
+function loadVoices() {
+  return new Promise(resolve => {
+    if (typeof window === 'undefined' || !window.speechSynthesis) return resolve([])
+    const now = window.speechSynthesis.getVoices()
+    if (now.length) return resolve(now)
+    let done = false
+    const finish = () => { if (!done) { done = true; resolve(window.speechSynthesis.getVoices()) } }
+    window.speechSynthesis.addEventListener('voiceschanged', finish, { once: true })
+    setTimeout(finish, 1500)
+  })
+}
+
+// 読み上げ。試作では端末の音声を使う。本番は録音した音声に差し替える
+async function speak(text, lang) {
+  if (typeof window === 'undefined' || !window.speechSynthesis) return false
+  const voices = await loadVoices()
+  const voice = voices.find(v => v.lang === lang) || voices.find(v => v.lang && v.lang.startsWith(lang.slice(0, 2)))
+  return new Promise(resolve => {
+    let done = false
+    const finish = ok => { if (!done) { done = true; resolve(ok) } }
+    const u = new SpeechSynthesisUtterance(text)
+    u.lang = lang
+    if (voice) u.voice = voice
+    u.rate = lang.startsWith('ja') ? 0.95 : 1
+    u.onend = () => finish(true)
+    u.onerror = () => finish(false)
+    window.speechSynthesis.cancel()
+    window.speechSynthesis.speak(u)
+    // 終わりの合図が来ない端末があるので、長さから見積もった時間で必ず先へ進む
+    setTimeout(() => finish(true), 3000 + text.length * (lang.startsWith('ja') ? 380 : 110))
+  })
+}
+
+function pickMime() {
+  if (typeof MediaRecorder === 'undefined') return ''
+  for (const m of ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus']) {
+    if (MediaRecorder.isTypeSupported(m)) return m
+  }
+  return ''
+}
+
+function startRecorder(stream) {
+  const mime = pickMime()
+  const rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined)
+  const chunks = []
+  rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data) }
+  const stopped = new Promise(resolve => {
+    rec.onstop = () => resolve(new Blob(chunks, { type: rec.mimeType || mime || 'audio/webm' }))
+  })
+  rec.start()
+  return {
+    stop: () => { if (rec.state !== 'inactive') rec.stop(); return stopped }
+  }
+}
+
+const ext = blob => (blob.type.includes('mp4') ? 'm4a' : blob.type.includes('ogg') ? 'ogg' : 'webm')
+
+/* ---------- 画面の部品 ---------- */
+
+function Phase({ kind, label, left, ratio }) {
+  return (
+    <>
+      <div className="oj-phase">
+        {kind === 'record' && <span className="oj-dot" />}
+        {kind === 'listen' && <span className="oj-ear" />}
+        {left != null && <span className="oj-count">{left}</span>}
+        <span className="oj-phase-label">{label}</span>
+      </div>
+      {ratio != null && <div className="oj-meter"><i style={{ width: `${Math.round(ratio * 100)}%` }} /></div>}
+    </>
+  )
+}
+
+/* 話すパートの1問。聞く → 考える → 録音 → 次へ、を自動で進める */
+function SpeakItem({ item, kind, heading, stream, onDone }) {
+  const [phase, setPhase] = useState('ready')
+  const [left, setLeft] = useState(null)
+  const [ratio, setRatio] = useState(null)
+
+  useEffect(() => {
+    let live = true
+    const alive = () => live
+    let recorder = null
+    const tick = (l, r) => { setLeft(l); setRatio(r) }
+
+    ;(async () => {
+      await sleep(900)
+      if (!live) return
+
+      if (kind === 'picture') {
+        setPhase('listen'); setLeft(null); setRatio(null)
+        await speak(item.text, 'ja-JP')
+        if (!live) return
+        setPhase('view')
+        if (!(await countdown(item.viewSec, tick, alive))) return
+      } else if (item.scenario) {
+        setPhase('listen'); setLeft(null); setRatio(null)
+        await speak(item.scenario, 'en-GB')
+        if (!live) return
+      } else {
+        setPhase('listen'); setLeft(null); setRatio(null)
+        await speak(item.text, 'ja-JP')
+        if (!live) return
+      }
+
+      if (item.thinkSec) {
+        setPhase('think')
+        if (!(await countdown(item.thinkSec, tick, alive))) return
+      }
+
+      setPhase('record')
+      recorder = startRecorder(stream)
+      const finished = await countdown(item.recordSec, tick, alive)
+      const blob = await recorder.stop()
+      recorder = null
+      if (!finished || !live) return
+      setPhase('done')
+      onDone({ id: item.id, blob, seconds: item.recordSec })
+    })()
+
+    return () => {
+      live = false
+      if (typeof window !== 'undefined' && window.speechSynthesis) window.speechSynthesis.cancel()
+      if (recorder) recorder.stop()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  const label = {
+    ready: 'Get ready',
+    listen: 'Listen',
+    view: 'Look at the picture',
+    think: 'Think',
+    record: kind === 'repeat' ? 'Repeat the sentence now' : 'Speak now',
+    done: 'Saved'
+  }[phase]
+
+  return (
+    <div className="oj-card">
+      <h2>{heading}</h2>
+      {item.scenario && <div className="oj-scenario">{item.scenario}</div>}
+      {kind === 'picture' && phase !== 'ready' && phase !== 'listen' && (
+        <>
+          <img className="oj-pic" src={item.image} alt="A scene in a cafe" />
+          <p className="oj-small">{item.english}</p>
+        </>
+      )}
+      <Phase
+        kind={phase === 'record' ? 'record' : phase === 'listen' ? 'listen' : ''}
+        label={label}
+        left={phase === 'think' || phase === 'record' || phase === 'view' ? left : null}
+        ratio={phase === 'record' ? ratio : null}
+      />
+      <p className="oj-small">The audio plays once. This question moves on by itself.</p>
+    </div>
+  )
+}
+
+function Options({ item, value, onPick }) {
+  const pic = item.options.some(o => o.svg)
+  return (
+    <div className={'oj-opts' + (pic ? ' pic' : '')}>
+      {item.options.map(o => (
+        <button type="button" key={o.value} className={'oj-opt' + (value === o.value ? ' on' : '')} onClick={() => onPick(o.value)}>
+          <span className="n">{o.value}</span>
+          {o.svg
+            ? <span aria-label={o.alt} dangerouslySetInnerHTML={{ __html: o.svg }} />
+            : <span>{o.text}</span>}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/* 聞くパートの1問。音声は1回だけ。終わってから制限時間が動く */
+function ListenItem({ item, heading, onDone }) {
+  const [phase, setPhase] = useState('loading')   // loading | blocked | playing | answer | failed
+  const [value, setValue] = useState(null)
+  const [left, setLeft] = useState(item.answerSeconds)
+  const valueRef = useRef(null)
+  const audioRef = useRef(null)
+  const doneRef = useRef(false)
+  const failedRef = useRef(false)
+
+  const pick = v => { valueRef.current = v; setValue(v) }
+  const finish = () => {
+    if (doneRef.current) return
+    doneRef.current = true
+    onDone({ id: item.id, value: valueRef.current, audioFailed: failedRef.current })
+  }
+
+  useEffect(() => {
+    let live = true
+    const a = new Audio(item.audio)
+    audioRef.current = a
+    a.preload = 'auto'
+
+    const answerPhase = async () => {
+      if (!live) return
+      setPhase(p => (p === 'failed' ? 'failed' : 'answer'))
+      const ok = await countdown(item.answerSeconds, l => setLeft(l), () => live)
+      if (ok && live) finish()
+    }
+    a.onended = answerPhase
+    a.onerror = () => { if (live) { failedRef.current = true; setPhase('failed'); answerPhase() } }
+    a.onplaying = () => { if (live) setPhase('playing') }
+    a.play().catch(() => { if (live) setPhase('blocked') })
+
+    return () => { live = false; a.pause(); a.onended = null; a.onerror = null }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  return (
+    <div className="oj-card">
+      <h2>{heading}</h2>
+      {phase === 'blocked' && (
+        <div className="oj-row" style={{ marginTop: 0, marginBottom: 12 }}>
+          <button type="button" className="oj-btn" onClick={() => audioRef.current && audioRef.current.play()}>Play the audio</button>
+        </div>
+      )}
+      {phase === 'loading' && <Phase kind="listen" label="Loading the audio" />}
+      {phase === 'playing' && <Phase kind="listen" label="Listen. The audio plays once." />}
+      {phase === 'answer' && <Phase label="Choose your answer" left={left} />}
+      {phase === 'failed' && <div className="oj-warn">The audio could not be played. This question will be skipped in the score.</div>}
+      {item.scenario && <p className="oj-small">{item.scenario}</p>}
+      <p className="oj-q">{item.question}</p>
+      <Options item={item} value={value} onPick={pick} />
+      <div className="oj-row">
+        <button type="button" className="oj-btn" disabled={!(phase === 'answer' || phase === 'failed') || (value == null && phase !== 'failed')} onClick={finish}>Next</button>
+        <span className="oj-small">You cannot go back.</span>
+      </div>
+    </div>
+  )
+}
+
+function Passage({ item }) {
+  const t = item.passageTable
+  return (
+    <>
+      {t && (
+        <table className="oj-table">
+          <caption>{t.title}</caption>
+          {t.head && <thead><tr>{t.head.map((h, i) => <th key={i}>{h}</th>)}</tr></thead>}
+          <tbody>
+            {t.rows.map((r, i) => (
+              <tr key={i}>{r.map((c, j) => (j === 0 ? <th key={j}>{c}</th> : <td key={j}>{c}</td>))}</tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {item.passage && <div className="oj-passage">{item.passage}</div>}
+      {t && t.notes && <div className="oj-passage" style={{ fontSize: '.95rem' }}>{t.notes.join('\n')}</div>}
+    </>
+  )
+}
+
+/* 読むパートの1問。1問ごとに制限時間 */
+function ReadItem({ item, heading, onDone, onTime }) {
+  const [value, setValue] = useState(null)
+  const valueRef = useRef(null)
+  const doneRef = useRef(false)
+  const pick = v => { valueRef.current = v; setValue(v) }
+  const finish = () => {
+    if (doneRef.current) return
+    doneRef.current = true
+    onDone({ id: item.id, value: valueRef.current })
+  }
+
+  useEffect(() => {
+    let live = true
+    countdown(item.seconds, l => onTime(l), () => live).then(ok => { if (ok && live) finish() })
+    return () => { live = false; onTime(null) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  return (
+    <div className="oj-card">
+      <h2>{heading}</h2>
+      <Passage item={item} />
+      <p className="oj-q">{item.question}</p>
+      <Options item={item} value={value} onPick={pick} />
+      <div className="oj-row">
+        <button type="button" className="oj-btn" disabled={value == null} onClick={finish}>Next</button>
+        <span className="oj-small">You cannot go back.</span>
+      </div>
+    </div>
+  )
+}
+
+/* マイクの確認と、採点しない練習1問 */
+function MicCheck({ stream, setStream, onDone }) {
+  const [state, setState] = useState('idle')   // idle | asking | denied | ready | voice | record | play
+  const [left, setLeft] = useState(null)
+  const [url, setUrl] = useState(null)
+  const [jaVoice, setJaVoice] = useState(true)
+  const liveRef = useRef(true)
+  useEffect(() => { liveRef.current = true; return () => { liveRef.current = false } }, [])
+
+  const ask = async () => {
+    setState('asking')
+    try {
+      const s = await navigator.mediaDevices.getUserMedia({ audio: true })
+      setStream(s)
+      const voices = await loadVoices()
+      setJaVoice(voices.some(v => v.lang && v.lang.startsWith('ja')))
+      setState('ready')
+    } catch {
+      setState('denied')
+    }
+  }
+
+  const practice = async () => {
+    setState('voice')
+    await speak(PRACTICE.text, 'ja-JP')
+    if (!liveRef.current) return
+    setState('record')
+    const rec = startRecorder(stream)
+    await countdown(PRACTICE.recordSec, l => setLeft(l), () => liveRef.current)
+    const blob = await rec.stop()
+    if (!liveRef.current) return
+    setUrl(URL.createObjectURL(blob))
+    setState('play')
+  }
+
+  return (
+    <div className="oj-card">
+      <h1>Microphone check and practice</h1>
+      <p>This part is not scored. You will hear one short Japanese sentence. Repeat it after the sound stops.</p>
+      {state === 'idle' && <div className="oj-row"><button className="oj-btn" onClick={ask}>Allow the microphone</button></div>}
+      {state === 'asking' && <p className="oj-small">Waiting for permission.</p>}
+      {state === 'denied' && (
+        <div className="oj-warn">
+          The microphone is blocked. Allow it in your browser settings for this site, then reload this page.
+        </div>
+      )}
+      {state === 'ready' && (
+        <>
+          {!jaVoice && (
+            <div className="oj-warn">
+              This device has no Japanese voice installed. The speaking questions may be read in the wrong voice. Chrome on a computer works best for this prototype.
+            </div>
+          )}
+          <div className="oj-row"><button className="oj-btn" onClick={practice}>Start the practice</button></div>
+        </>
+      )}
+      {state === 'voice' && <Phase kind="listen" label="Listen" />}
+      {state === 'record' && <Phase kind="record" label="Repeat the sentence now" left={left} />}
+      {state === 'play' && (
+        <>
+          <p>Play your recording. Can you hear your voice clearly?</p>
+          <audio controls src={url} />
+          <div className="oj-row">
+            <button className="oj-btn" onClick={onDone}>Yes, start the test</button>
+            <button className="oj-btn ghost" onClick={practice}>Try again</button>
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
+
+/* ---------- 結果 ---------- */
+
+function Result({ answers, recordings }) {
+  const mark = list => list.map(it => {
+    const a = answers[it.id]
+    return { it, value: a ? a.value : null, ok: !!a && a.value === it.answer, failed: !!(a && a.audioFailed) }
+  })
+  const lis = mark(LISTENING)
+  const rea = mark(READING)
+  const pts = rows => Math.round(rows.filter(r => r.ok).length * 2.5 * 10) / 10
+  const speakingItems = [...REPEAT, ...ASK, PICTURE]
+
+  const table = (title, rows) => (
+    <>
+      <h2>{title}: {rows.filter(r => r.ok).length} / {rows.length} correct, {pts(rows)} / 25 points</h2>
+      <table className="oj-res">
+        <thead><tr><th>Question</th><th>Level guide</th><th>Your answer</th><th>Result</th></tr></thead>
+        <tbody>
+          {rows.map(r => (
+            <tr key={r.it.id}>
+              <td>{r.it.id}</td>
+              <td>{r.it.level}</td>
+              <td>{r.value == null ? 'No answer' : r.value}</td>
+              <td>{r.failed ? 'Audio failed' : r.ok ? 'Correct' : 'Wrong'}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </>
+  )
+
+  return (
+    <div className="oj-card">
+      <h1>Prototype result</h1>
+      <p className="oj-small">Listening and reading are scored now. Speaking is scored by a teacher from the recordings below. The total score and level come after that.</p>
+      <p>
+        <span className="oj-big">{pts(lis) + pts(rea)}</span> / 50 points for listening and reading
+      </p>
+      {table('Listening', lis)}
+      {table('Reading', rea)}
+      <h2>Speaking: {speakingItems.filter(s => recordings[s.id]).length} / {speakingItems.length} recordings</h2>
+      <div className="oj-warn">
+        The recordings are kept in this browser only. They disappear when you close or reload this page. Download the ones you want to keep.
+      </div>
+      {speakingItems.map(s => {
+        const r = recordings[s.id]
+        return (
+          <div className="oj-rec" key={s.id}>
+            <b>{s.id}</b>
+            {r
+              ? <>
+                  <audio controls src={r.url} />
+                  <a href={r.url} download={`ojlc-${s.id}.${ext(r.blob)}`}>Download</a>
+                </>
+              : <span className="oj-small">No recording</span>}
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+/* ---------- ページ本体 ---------- */
+
+function buildSteps() {
+  const steps = [{ type: 'intro' }, { type: 'mic' }, { type: 'sp-intro' }]
+  REPEAT.forEach((it, i) => steps.push({ type: 'speak', kind: 'repeat', item: it, part: 'Speaking', n: i + 1, heading: `Repeat the sentence (${i + 1} of ${REPEAT.length})` }))
+  ASK.forEach((it, i) => steps.push({ type: 'speak', kind: 'ask', item: it, part: 'Speaking', n: REPEAT.length + i + 1, heading: it.scenario ? `Speak in this situation (${i + 1} of ${ASK.length})` : `Answer the question (${i + 1} of ${ASK.length})` }))
+  steps.push({ type: 'speak', kind: 'picture', item: PICTURE, part: 'Speaking', n: 14, heading: 'Describe the picture' })
+  steps.push({ type: 'lis-intro' })
+  LISTENING.forEach((it, i) => steps.push({ type: 'listen', item: it, part: 'Listening', n: i + 1, heading: `Listening ${i + 1} of ${LISTENING.length}` }))
+  steps.push({ type: 'read-intro' })
+  READING.forEach((it, i) => steps.push({ type: 'read', item: it, part: 'Reading', n: i + 1, heading: `Reading ${i + 1} of ${READING.length}` }))
+  steps.push({ type: 'result' })
+  return steps
+}
+
+export default function OjlcPrototypePage() {
+  const steps = useMemo(buildSteps, [])
+  const [gate, setGate] = useState('checking')   // checking | guest | denied | ok
+  const [idx, setIdx] = useState(0)
+  const [stream, setStream] = useState(null)
+  const [answers, setAnswers] = useState({})
+  const [recordings, setRecordings] = useState({})
+  const [time, setTime] = useState(null)
+
+  useEffect(() => {
+    (async () => {
+      // 手元で動かすとき（開発用）はサインインなしで開ける。本番では講師だけ
+      if (process.env.NODE_ENV !== 'production') { setGate('ok'); return }
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) { setGate('guest'); return }
+      const { data } = await supabase.from('teachers').select('id').eq('user_id', user.id).maybeSingle()
+      setGate(data ? 'ok' : 'denied')
+    })()
+  }, [])
+
+  // 試験が終わったらマイクを止める
+  const step = steps[idx]
+  useEffect(() => {
+    if (step.type === 'lis-intro' && stream) stream.getTracks().forEach(t => t.stop())
+  }, [step.type, stream])
+
+  // 途中で閉じそうになったら確認を出す
+  useEffect(() => {
+    if (idx === 0 || step.type === 'result') return
+    const warn = e => { e.preventDefault(); e.returnValue = '' }
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [idx, step.type])
+
+  const next = () => { setIdx(i => Math.min(i + 1, steps.length - 1)); window.scrollTo(0, 0) }
+  const saveAnswer = a => { setAnswers(prev => ({ ...prev, [a.id]: a })); next() }
+  const saveRecording = r => {
+    setRecordings(prev => ({ ...prev, [r.id]: { ...r, url: URL.createObjectURL(r.blob) } }))
+    next()
+  }
+
+  if (gate !== 'ok') {
+    return (
+      <div className="ng oj">
+        <div className="oj-main">
+          <div className="oj-card">
+            <h1>OJLC prototype</h1>
+            {gate === 'checking' && <p>Checking your account.</p>}
+            {gate === 'guest' && <p>This page is for Nihon GO! teachers. <a href="/auth">Sign in</a> with your teacher account, then open this page again.</p>}
+            {gate === 'denied' && <p>This page is for Nihon GO! teachers only.</p>}
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  const scored = steps.filter(s => s.type === 'speak' || s.type === 'listen' || s.type === 'read')
+  const doneCount = steps.slice(0, idx).filter(s => s.type === 'speak' || s.type === 'listen' || s.type === 'read').length
+
+  return (
+    <div className="ng oj">
+      <div className="oj-bar">
+        <div className="oj-bar-in">
+          <span><b>OJLC</b><span className="oj-tag">PROTOTYPE</span></span>
+          <span>
+            {step.part ? `${step.part} ${step.n}` : ''}
+            {time != null && <span className={'oj-timer' + (time <= 10 ? ' low' : '')}>{'  '}{Math.floor(time / 60)}:{String(time % 60).padStart(2, '0')}</span>}
+          </span>
+        </div>
+        <div className="oj-prog"><i style={{ width: `${(doneCount / scored.length) * 100}%` }} /></div>
+      </div>
+
+      <div className="oj-main">
+        {step.type === 'intro' && (
+          <div className="oj-card">
+            <h1>Online Japanese Language Certificate</h1>
+            <p>This is a prototype for teachers. It is not the live test.</p>
+            <ul>
+              <li>Speaking: 14 questions, about 10 minutes</li>
+              <li>Listening: 10 questions, 10 to 15 minutes</li>
+              <li>Reading: 10 questions, up to 15 minutes</li>
+            </ul>
+            <p>Use a quiet room and a computer with a microphone. Chrome works best.</p>
+            <p>Every audio plays once. You cannot go back to an earlier question.</p>
+            <p className="oj-small">Your voice is recorded in this browser only. Nothing is uploaded in this prototype.</p>
+            <div className="oj-row"><button className="oj-btn" onClick={next}>Continue</button></div>
+          </div>
+        )}
+
+        {step.type === 'mic' && <MicCheck stream={stream} setStream={setStream} onDone={next} />}
+
+        {step.type === 'sp-intro' && (
+          <div className="oj-card">
+            <h1>Part 1: Speaking</h1>
+            <ul>
+              <li>Repeat the sentence: 8 questions. Listen, then say the same sentence.</li>
+              <li>Answer the question: 3 questions. You have 5 seconds to think and 30 seconds to speak.</li>
+              <li>Speak in a situation: 2 questions. Read the situation, then speak for up to 45 seconds.</li>
+              <li>Describe the picture: 1 question. Look for 10 seconds, then speak for 60 seconds.</li>
+            </ul>
+            <p>Answer in Japanese. Recording starts and stops by itself. The questions move on without a button.</p>
+            <div className="oj-row"><button className="oj-btn" onClick={next}>Start speaking</button></div>
+          </div>
+        )}
+
+        {step.type === 'speak' && (
+          <SpeakItem key={step.item.id} item={step.item} kind={step.kind} heading={step.heading} stream={stream} onDone={saveRecording} />
+        )}
+
+        {step.type === 'lis-intro' && (
+          <div className="oj-card">
+            <h1>Part 2: Listening</h1>
+            <p>10 questions. Each audio plays once. You can read the question and the choices while you listen.</p>
+            <p>After the audio ends, you have 15 or 20 seconds to answer. Then the test moves on.</p>
+            <div className="oj-row"><button className="oj-btn" onClick={next}>Start listening</button></div>
+          </div>
+        )}
+
+        {step.type === 'listen' && <ListenItem key={step.item.id} item={step.item} heading={step.heading} onDone={saveAnswer} />}
+
+        {step.type === 'read-intro' && (
+          <div className="oj-card">
+            <h1>Part 3: Reading</h1>
+            <p>10 questions. Each question has its own time limit, from 1 to 2 minutes. The time left is shown at the top.</p>
+            <div className="oj-row"><button className="oj-btn" onClick={next}>Start reading</button></div>
+          </div>
+        )}
+
+        {step.type === 'read' && <ReadItem key={step.item.id} item={step.item} heading={step.heading} onDone={saveAnswer} onTime={setTime} />}
+
+        {step.type === 'result' && <Result answers={answers} recordings={recordings} />}
+      </div>
+    </div>
+  )
+}

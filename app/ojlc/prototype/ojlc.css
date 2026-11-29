@@ -1,0 +1,51 @@
+/* OJLC 試作の受験画面。色と書体は ng-ui.css の .ng をそのまま使う。 */
+.oj { min-height: 100vh; padding-bottom: 80px; }
+.oj-bar { position: sticky; top: 0; z-index: 10; background: var(--ink); color: #F6F4EE; }
+.oj-bar-in { max-width: 820px; margin: 0 auto; padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: .9rem; }
+.oj-bar b { font-family: var(--read); letter-spacing: .08em; }
+.oj-tag { background: var(--shu); color: #fff; font-size: .7rem; padding: 2px 8px; border-radius: 2px; margin-left: 8px; letter-spacing: .06em; }
+.oj-prog { height: 3px; background: #2c353d; }
+.oj-prog i { display: block; height: 3px; background: var(--shu); transition: width .3s; }
+.oj-main { max-width: 820px; margin: 0 auto; padding: 28px 20px; }
+.oj-card { background: var(--paper-2); border: 1px solid var(--line); border-top: 4px solid var(--shu); padding: 28px 26px; }
+.oj-card h1 { font-family: var(--read); font-size: 1.6rem; margin: 0 0 12px; line-height: 1.4; }
+.oj-card h2 { font-size: 1.15rem; margin: 0 0 10px; }
+.oj-card p { margin: 0 0 12px; }
+.oj-card ul { margin: 0 0 16px; padding-left: 1.2em; }
+.oj-small { font-size: .86rem; color: var(--muted); }
+.oj-btn { font: inherit; font-weight: 700; cursor: pointer; border-radius: 2px; background: var(--shu); color: #fff; border: 1px solid var(--shu); padding: 12px 26px; }
+.oj-btn:disabled { background: #cfc8b8; border-color: #cfc8b8; cursor: default; }
+.oj-btn.ghost { background: transparent; color: var(--ink); border-color: #B6AF9D; }
+.oj-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 18px; }
+.oj-phase { display: flex; align-items: center; gap: 14px; min-height: 96px; margin: 8px 0 4px; }
+.oj-count { font-family: var(--read); font-size: 2.6rem; min-width: 2.2ch; text-align: center; line-height: 1; }
+.oj-phase-label { font-size: 1.2rem; font-weight: 700; }
+.oj-dot { width: 18px; height: 18px; border-radius: 50%; background: var(--shu); animation: ojpulse 1s infinite; flex: none; }
+.oj-ear { width: 18px; height: 18px; border-radius: 50%; background: var(--ao); animation: ojpulse 1.4s infinite; flex: none; }
+@keyframes ojpulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .35; transform: scale(.8); } }
+.oj-meter { height: 8px; background: var(--line); margin-top: 6px; }
+.oj-meter i { display: block; height: 8px; background: var(--shu); transition: width .25s linear; }
+.oj-scenario { background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--ao); padding: 14px 16px; font-size: 1.05rem; margin: 6px 0 12px; }
+.oj-pic { width: 100%; max-width: 640px; display: block; margin: 8px auto 12px; border: 1px solid var(--line); background: #fff; }
+.oj-passage { background: #fff; border: 1px solid var(--line); padding: 18px 18px; font-family: var(--read); font-size: 1.08rem; line-height: 2; white-space: pre-line; margin: 0 0 18px; }
+.oj-table { width: 100%; border-collapse: collapse; background: #fff; margin: 0 0 12px; font-family: var(--read); }
+.oj-table caption { font-weight: 700; padding: 10px; background: var(--paper-3); border: 1px solid var(--line); border-bottom: 0; }
+.oj-table th, .oj-table td { border: 1px solid var(--line); padding: 9px 12px; text-align: left; font-weight: 400; }
+.oj-table th { background: #F6F3EA; }
+.oj-q { font-family: var(--read); font-size: 1.15rem; font-weight: 700; margin: 0 0 14px; }
+.oj-opts { display: grid; gap: 10px; }
+.oj-opts.pic { grid-template-columns: repeat(2, 1fr); }
+.oj-opt { font: inherit; font-family: var(--read); font-size: 1.05rem; text-align: left; cursor: pointer; background: #fff; color: var(--ink); border: 1px solid #B6AF9D; border-radius: 2px; padding: 12px 14px; display: flex; gap: 12px; align-items: center; }
+.oj-opt .n { font-family: var(--ui); font-weight: 700; width: 1.8em; height: 1.8em; border: 1px solid #B6AF9D; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; flex: none; font-size: .9rem; }
+.oj-opt.on { border-color: var(--shu); background: var(--shu-soft); }
+.oj-opt.on .n { background: var(--shu); color: #fff; border-color: var(--shu); }
+.oj-opt svg { max-width: 100%; height: auto; }
+.oj-timer { font-variant-numeric: tabular-nums; font-weight: 700; }
+.oj-timer.low { color: #ffb4ac; }
+.oj-res { width: 100%; border-collapse: collapse; margin: 8px 0 20px; font-size: .95rem; }
+.oj-res th, .oj-res td { border-bottom: 1px solid var(--line); padding: 8px 6px; text-align: left; }
+.oj-big { font-family: var(--read); font-size: 2.2rem; line-height: 1.2; }
+.oj-warn { background: var(--shu-soft); border-left: 4px solid var(--shu); padding: 12px 14px; margin: 12px 0; font-size: .95rem; }
+.oj-rec { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.oj-rec audio { height: 34px; max-width: 100%; }
+@media (max-width: 560px) { .oj-card { padding: 22px 16px; } .oj-opts.pic { grid-template-columns: 1fr 1fr; } .oj-count { font-size: 2.1rem; } }
