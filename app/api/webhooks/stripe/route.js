@@ -2,6 +2,7 @@ import Stripe from 'stripe'
 import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { Resend } from 'resend'
+import { addValidityDays } from '../../../../lib/holidayValidity'
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY)
 const supabase = createClient(
@@ -180,13 +181,14 @@ export async function POST(request) {
       .eq('ticket_type', ticketInfo.type)
       .single()
 
-    const expiresAt = new Date()
-    expiresAt.setDate(expiresAt.getDate() + 28)
+    // 有効期限は購入から28日。クリスマス・年末年始の休暇期間は数えない
+    // （lib/holidayValidity.js）。
+    const expiresAt = addValidityDays(new Date(), 28)
 
     if (currentTickets) {
       const currentExpiry = new Date(currentTickets.expires_at)
       const newExpiry = currentExpiry > new Date()
-        ? new Date(currentExpiry.setDate(currentExpiry.getDate() + 28))
+        ? addValidityDays(currentExpiry, 28)
         : expiresAt
 
       await supabase
