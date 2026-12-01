@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { supabase } from '../../lib/supabase'
 import { useRouter } from 'next/navigation'
 import { applyPricing } from '../../lib/pricing2027'
+import { showHolidayNotice } from '../../lib/holidayValidity'
 
 export default function SubscriptionPage() {
   const [user, setUser] = useState(null)
@@ -278,6 +279,24 @@ export default function SubscriptionPage() {
           >
             Back to Dashboard
           </button>
+        </div>
+
+        {/* Ticket validity */}
+        <div style={{
+          background: 'white',
+          borderRadius: '20px',
+          padding: '20px 30px',
+          marginBottom: '30px',
+          boxShadow: '0 10px 30px rgba(0,0,0,0.1)'
+        }}>
+          <p style={{ margin: 0, color: '#666', fontSize: '14px', lineHeight: '1.6' }}>
+            Tickets are valid for 4 weeks from the date of purchase.
+          </p>
+          {showHolidayNotice() && (
+            <p style={{ margin: '8px 0 0 0', color: '#666', fontSize: '14px', lineHeight: '1.6' }}>
+              <strong style={{ color: '#1e293b' }}>Christmas and New Year:</strong> the two weeks from 21 December to 3 January are not counted towards ticket validity. If your validity period includes these dates, your expiry date is moved back automatically.
+            </p>
+          )}
         </div>
 
         {/* Online Lessons */}
