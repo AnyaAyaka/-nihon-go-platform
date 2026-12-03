@@ -35,7 +35,7 @@ export function speakingPoints(scores) {
   const rep = REPEAT.map(it => scores[it.id])
   if (rep.some(v => v == null)) complete = false
   const repGot = rep.reduce((a, v) => a + (v || 0), 0)
-  const repeatPoints = (repGot / (REPEAT.length * 3)) * 15
+  const repeatPoints = (repGot / (REPEAT.length * 3)) * 10
 
   const marks = []
   for (const it of OPEN_ITEMS) {
@@ -46,7 +46,7 @@ export function speakingPoints(scores) {
     }
   }
   const avg = marks.length ? marks.reduce((a, v) => a + v, 0) / marks.length : 0
-  const openPoints = (avg / 5) * 35
+  const openPoints = (avg / 5) * 40
 
   return { complete, repeat: round1(repeatPoints), open: round1(openPoints), total: round1(repeatPoints + openPoints) }
 }

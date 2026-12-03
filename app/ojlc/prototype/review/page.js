@@ -40,7 +40,7 @@ function ScoreForm({ row, me, myName, urls, others, onSaved }) {
 
   return (
     <div style={{ marginTop: 12 }}>
-      <h2>繰り返す文（8本）</h2>
+      <h2>繰り返す文（5本）</h2>
       {REPEAT.map(it => (
         <div className="oj-rec" key={it.id}>
           <b>{it.id}</b>
@@ -82,7 +82,7 @@ function ScoreForm({ row, me, myName, urls, others, onSaved }) {
       </p>
 
       <div className="oj-warn">
-        話す {sp.total} / 50（繰り返す文 {sp.repeat} / 15、答える6問 {sp.open} / 35）
+        話す {sp.total} / 50（繰り返す文 {sp.repeat} / 10、答える6問 {sp.open} / 40）
         {!sp.complete && '　まだ全部ついていない。途中の点数。'}
         <br />
         聞く {row.listening_points ?? '未'} / 25　読む {row.reading_points ?? '未'} / 25　総合 {all.total} / 100　レベル {all.level}
