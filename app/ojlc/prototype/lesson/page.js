@@ -23,7 +23,12 @@ function Item({ it, n, total, student, onPrev, onNext }) {
     <div className="oj-card">
       <div className="oj-row" style={{ marginTop: 0, justifyContent: 'space-between' }}>
         <h2 style={{ margin: 0 }}>{it.skill}　{n} / {total}</h2>
-        <span className="oj-small">{it.type}・{it.level}{!student && `・${it.id}`}{it.sec ? `・目安 ${it.sec}秒` : ''}</span>
+        <span className="oj-small">
+          {it.type}・{it.level}（{it.jlpt}くらい）
+          {!student && `・${it.id}`}
+          {!student && it.passage && `・${it.passage.replace(/\s/g, '').length}字（JLPT ${it.target}）`}
+          {it.sec ? `・目安 ${it.sec}秒` : ''}
+        </span>
       </div>
 
       {it.skill === '読む' && <div className="oj-passage" style={{ marginTop: 14 }}>{it.passage}</div>}
