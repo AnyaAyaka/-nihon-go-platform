@@ -3,7 +3,7 @@
 /* OJLC 試作の受験画面（v0.1）
    ・どこからもリンクしない。検索にも出さない（layout.js で noindex）。
    ・講師のアカウントでサインインした人だけが開ける。
-   ・話す14問、聞く10問、読む10問を、設計図の順番でつなぐ。
+   ・話す11問、聞く10問、読む10問を、設計図の順番でつなぐ。
    ・録音は非公開の置き場所に保存する。聞けるのは本人と講師だけ。
    設計図: https://claude.ai/artifact/DsptwcpvELUF5XMmf3zLdQ */
 
@@ -12,7 +12,7 @@ import { supabase } from '../../../lib/supabase'
 import '../../ng-ui.css'
 import './ojlc.css'
 import LR from './lr-items.json'
-import { PRACTICE, REPEAT, ASK, PICTURE } from './speaking'
+import { PRACTICE, REPEAT, ASK, PICTURE, REPEAT_GAP_SEC } from './speaking'
 
 const LISTENING = LR.items.filter(i => i.skill === 'listening')
 const READING = LR.items.filter(i => i.skill === 'reading')
@@ -64,6 +64,34 @@ async function speak(text, lang) {
     // 終わりの合図が来ない端末があるので、長さから見積もった時間で必ず先へ進む
     setTimeout(() => finish(true), 3000 + text.length * (lang.startsWith('ja') ? 380 : 110))
   })
+}
+
+// 録音した音声ファイルを1回だけ流す。ファイルがなければ端末の読み上げで代わりに流す
+function playPrompt(item, lang = 'ja-JP') {
+  return new Promise(resolve => {
+    if (!item.audio) { speak(item.text || item.scenario, lang).then(resolve); return }
+    const a = new Audio(item.audio)
+    let done = false
+    const finish = () => { if (!done) { done = true; resolve(true) } }
+    a.onended = finish
+    a.onerror = () => { if (!done) { done = true; speak(item.text, lang).then(resolve) } }
+    a.play().catch(() => { if (!done) { done = true; speak(item.text, lang).then(resolve) } })
+  })
+}
+
+// 録音が始まる合図の短い音
+function beep() {
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext
+    const ctx = new Ctx()
+    const o = ctx.createOscillator()
+    const g = ctx.createGain()
+    o.frequency.value = 880
+    g.gain.value = 0.15
+    o.connect(g); g.connect(ctx.destination)
+    o.start(); o.stop(ctx.currentTime + 0.18)
+    o.onended = () => ctx.close()
+  } catch { /* 合図が鳴らなくても試験は進める */ }
 }
 
 function pickMime() {
@@ -127,18 +155,22 @@ function SpeakItem({ item, kind, heading, stream, onDone }) {
 
       if (kind === 'picture') {
         setPhase('listen'); setLeft(null); setRatio(null)
-        await speak(item.text, 'ja-JP')
+        await playPrompt(item)
         if (!live) return
         setPhase('view')
         if (!(await countdown(item.viewSec, tick, alive))) return
       } else if (item.scenario) {
-        setPhase('listen'); setLeft(null); setRatio(null)
-        await speak(item.scenario, 'en-GB')
-        if (!live) return
+        // 場面の説明は画面の英語で読んでもらう。音声は流さない
+        setPhase('read'); setLeft(null); setRatio(null)
       } else {
         setPhase('listen'); setLeft(null); setRatio(null)
-        await speak(item.text, 'ja-JP')
+        await playPrompt(item)
         if (!live) return
+      }
+
+      if (kind === 'repeat') {
+        setPhase('wait')
+        if (!(await countdown(REPEAT_GAP_SEC, tick, alive))) return
       }
 
       if (item.thinkSec) {
@@ -147,6 +179,7 @@ function SpeakItem({ item, kind, heading, stream, onDone }) {
       }
 
       setPhase('record')
+      beep()
       recorder = startRecorder(stream)
       const finished = await countdown(item.recordSec, tick, alive)
       const blob = await recorder.stop()
@@ -168,7 +201,9 @@ function SpeakItem({ item, kind, heading, stream, onDone }) {
     ready: 'Get ready',
     listen: 'Listen',
     view: 'Look at the picture',
-    think: 'Think',
+    think: item.scenario ? 'Read the situation and think' : 'Think',
+    read: 'Read the situation',
+    wait: 'Wait',
     record: kind === 'repeat' ? 'Repeat the sentence now' : 'Speak now',
     done: 'Saved'
   }[phase]
@@ -186,10 +221,12 @@ function SpeakItem({ item, kind, heading, stream, onDone }) {
       <Phase
         kind={phase === 'record' ? 'record' : phase === 'listen' ? 'listen' : ''}
         label={label}
-        left={phase === 'think' || phase === 'record' || phase === 'view' ? left : null}
+        left={phase === 'think' || phase === 'record' || phase === 'view' || phase === 'wait' ? left : null}
         ratio={phase === 'record' ? ratio : null}
       />
-      <p className="oj-small">The audio plays once. This question moves on by itself.</p>
+      <p className="oj-small">
+        {kind === 'repeat' ? 'The audio plays once. Wait for the beep, then repeat the sentence.' : item.scenario ? 'Speak after the beep. This question moves on by itself.' : 'The audio plays once. Speak after the beep. This question moves on by itself.'}
+      </p>
     </div>
   )
 }
@@ -349,9 +386,13 @@ function MicCheck({ stream, setStream, onDone }) {
 
   const practice = async () => {
     setState('voice')
-    await speak(PRACTICE.text, 'ja-JP')
+    await playPrompt(PRACTICE)
+    if (!liveRef.current) return
+    setState('wait')
+    await countdown(REPEAT_GAP_SEC, l => setLeft(l), () => liveRef.current)
     if (!liveRef.current) return
     setState('record')
+    beep()
     const rec = startRecorder(stream)
     await countdown(PRACTICE.recordSec, l => setLeft(l), () => liveRef.current)
     const blob = await rec.stop()
@@ -363,7 +404,7 @@ function MicCheck({ stream, setStream, onDone }) {
   return (
     <div className="oj-card">
       <h1>Microphone check and practice</h1>
-      <p>This part is not scored. You will hear one short Japanese sentence. Repeat it after the sound stops.</p>
+      <p>This part is not scored. You will hear one short Japanese sentence. Wait for the beep, then repeat it.</p>
       {state === 'idle' && <div className="oj-row"><button className="oj-btn" onClick={ask}>Allow the microphone</button></div>}
       {state === 'asking' && <p className="oj-small">Waiting for permission.</p>}
       {state === 'denied' && (
@@ -382,6 +423,7 @@ function MicCheck({ stream, setStream, onDone }) {
         </>
       )}
       {state === 'voice' && <Phase kind="listen" label="Listen" />}
+      {state === 'wait' && <Phase label="Wait" left={left} />}
       {state === 'record' && <Phase kind="record" label="Repeat the sentence now" left={left} />}
       {state === 'play' && (
         <>
@@ -481,7 +523,7 @@ function buildSteps() {
   const steps = [{ type: 'intro' }, { type: 'mic' }, { type: 'sp-intro' }]
   REPEAT.forEach((it, i) => steps.push({ type: 'speak', kind: 'repeat', item: it, part: 'Speaking', n: i + 1, heading: `Repeat the sentence (${i + 1} of ${REPEAT.length})` }))
   ASK.forEach((it, i) => steps.push({ type: 'speak', kind: 'ask', item: it, part: 'Speaking', n: REPEAT.length + i + 1, heading: it.scenario ? `Speak in this situation (${i + 1} of ${ASK.length})` : `Answer the question (${i + 1} of ${ASK.length})` }))
-  steps.push({ type: 'speak', kind: 'picture', item: PICTURE, part: 'Speaking', n: 14, heading: 'Describe the picture' })
+  steps.push({ type: 'speak', kind: 'picture', item: PICTURE, part: 'Speaking', n: REPEAT.length + ASK.length + 1, heading: 'Describe the picture' })
   steps.push({ type: 'lis-intro' })
   LISTENING.forEach((it, i) => steps.push({ type: 'listen', item: it, part: 'Listening', n: i + 1, heading: `Listening ${i + 1} of ${LISTENING.length}` }))
   steps.push({ type: 'read-intro' })
@@ -556,7 +598,11 @@ export default function OjlcPrototypePage() {
     const path = `${user.id}/${attemptRef.current}/${id}.${ext(blob)}`
     const { error } = await supabase.storage.from(BUCKET).upload(path, blob, { contentType: mimeOf(blob), upsert: false })
     const ok = !error || /exists/i.test(error.message || '')
-    if (ok) pathsRef.current[id] = path
+    if (ok) {
+      pathsRef.current[id] = path
+      // 途中でやめても採点ページに出るよう、1本ごとに記録へ書き足す
+      await supabase.from('ojlc_attempts').update({ recordings: { ...pathsRef.current } }).eq('id', attemptRef.current)
+    }
     setUploads(prev => ({ ...prev, [id]: ok ? 'ok' : 'failed' }))
   }
 
@@ -627,7 +673,7 @@ export default function OjlcPrototypePage() {
             <h1>Online Japanese Language Certificate</h1>
             <p>This is a prototype for teachers. It is not the live test.</p>
             <ul>
-              <li>Speaking: 14 questions, about 10 minutes</li>
+              <li>Speaking: {REPEAT.length + ASK.length + 1} questions, about 8 minutes</li>
               <li>Listening: 10 questions, 10 to 15 minutes</li>
               <li>Reading: 10 questions, up to 15 minutes</li>
             </ul>
@@ -649,9 +695,9 @@ export default function OjlcPrototypePage() {
           <div className="oj-card">
             <h1>Part 1: Speaking</h1>
             <ul>
-              <li>Repeat the sentence: 8 questions. Listen, then say the same sentence.</li>
+              <li>Repeat the sentence: {REPEAT.length} questions. Listen, wait for the beep, then say the same sentence.</li>
               <li>Answer the question: 3 questions. You have 5 seconds to think and 30 seconds to speak.</li>
-              <li>Speak in a situation: 2 questions. Read the situation, then speak for up to 45 seconds.</li>
+              <li>Speak in a situation: 2 questions. You have 10 seconds to read the situation, then speak for up to 45 seconds.</li>
               <li>Describe the picture: 1 question. Look for 10 seconds, then speak for 60 seconds.</li>
             </ul>
             <p>Answer in Japanese. Recording starts and stops by itself. The questions move on without a button.</p>
