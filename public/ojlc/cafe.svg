@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 600" role="img" aria-label="A scene in a cafe">
+  <!-- wall and floor -->
+  <rect width="900" height="600" fill="#F3E9D8"/>
+  <rect y="430" width="900" height="170" fill="#C9A77C"/>
+  <rect y="424" width="900" height="8" fill="#A9855B"/>
+  <!-- window -->
+  <rect x="40" y="70" width="230" height="230" rx="4" fill="#BFE0EE" stroke="#7A5A3A" stroke-width="10"/>
+  <line x1="155" y1="70" x2="155" y2="300" stroke="#7A5A3A" stroke-width="6"/>
+  <line x1="40" y1="185" x2="270" y2="185" stroke="#7A5A3A" stroke-width="6"/>
+  <circle cx="95" cy="250" r="34" fill="#8CC38A"/><rect x="91" y="262" width="8" height="34" fill="#7A5A3A"/>
+  <circle cx="225" cy="120" r="18" fill="#FFF3B0"/>
+  <!-- pendant lamps -->
+  <g stroke="#4A3B2F" stroke-width="3"><line x1="400" y1="0" x2="400" y2="60"/><line x1="640" y1="0" x2="640" y2="60"/></g>
+  <path d="M372 92 L400 58 L428 92 Z" fill="#D9793B"/><path d="M612 92 L640 58 L668 92 Z" fill="#D9793B"/>
+  <!-- counter at the back -->
+  <rect x="610" y="150" width="290" height="14" fill="#7A5A3A"/>
+  <g fill="#fff" stroke="#8A8A8A" stroke-width="2"><rect x="640" y="124" width="22" height="26" rx="3"/><rect x="672" y="124" width="22" height="26" rx="3"/><rect x="704" y="124" width="22" height="26" rx="3"/></g>
+  <rect x="770" y="96" width="70" height="54" rx="6" fill="#B33A32"/><rect x="786" y="110" width="38" height="14" fill="#F3E9D8"/>
+  <rect x="610" y="250" width="290" height="180" fill="#8C6A46"/><rect x="600" y="238" width="300" height="16" fill="#5E4630"/>
+
+  <!-- neighbour's table (back right) -->
+  <rect x="640" y="372" width="170" height="12" rx="4" fill="#5E4630"/><rect x="720" y="384" width="10" height="110" fill="#5E4630"/><rect x="690" y="492" width="70" height="8" rx="4" fill="#5E4630"/>
+  <!-- neighbour: man with laptop, turning to look -->
+  <rect x="800" y="330" width="14" height="170" fill="#6B4E36"/><rect x="800" y="330" width="60" height="12" fill="#6B4E36"/>
+  <path d="M800 400 Q800 318 842 318 Q884 318 884 400 L884 430 L800 430 Z" fill="#3E7C6B"/>
+  <rect x="810" y="425" width="74" height="26" rx="10" fill="#2F3B4C"/><rect x="792" y="440" width="24" height="70" rx="8" fill="#2F3B4C"/>
+  <circle cx="836" cy="282" r="34" fill="#F1C9A5"/>
+  <path d="M806 276 Q812 240 842 244 Q872 246 870 284 Q860 262 836 262 Q816 262 806 276Z" fill="#3A2A20"/>
+  <circle cx="818" cy="284" r="4" fill="#222"/><circle cx="838" cy="284" r="4" fill="#222"/>
+  <path d="M812 274 L824 271 M832 271 L844 274" stroke="#3A2A20" stroke-width="3" fill="none"/>
+  <ellipse cx="826" cy="302" rx="5" ry="4" fill="#B5544A"/>
+  <path d="M812 372 Q780 372 762 366" stroke="#3E7C6B" stroke-width="16" stroke-linecap="round" fill="none"/>
+  <path d="M686 368 L700 320 L764 320 L770 368 Z" fill="#C8CDD3" stroke="#7B828A" stroke-width="2"/><rect x="676" y="364" width="100" height="8" rx="3" fill="#9AA1A9"/>
+
+  <!-- main table -->
+  <rect x="170" y="392" width="300" height="16" rx="5" fill="#6B4E36"/><rect x="312" y="408" width="16" height="140" fill="#6B4E36"/><rect x="262" y="544" width="116" height="10" rx="5" fill="#6B4E36"/>
+  <!-- customer chair -->
+  <rect x="150" y="300" width="14" height="250" fill="#8C6A46"/><rect x="150" y="300" width="80" height="14" fill="#8C6A46"/><rect x="150" y="440" width="110" height="14" fill="#8C6A46"/><rect x="246" y="440" width="12" height="110" fill="#8C6A46"/>
+  <!-- customer (woman), troubled, pointing at the menu -->
+  <path d="M166 420 Q166 318 222 318 Q278 318 278 420 L278 440 L166 440 Z" fill="#D9793B"/>
+  <rect x="176" y="436" width="110" height="28" rx="12" fill="#3B4A63"/><rect x="264" y="452" width="26" height="92" rx="10" fill="#3B4A63"/><rect x="258" y="536" width="46" height="14" rx="6" fill="#222"/>
+  <path d="M176 290 Q170 222 226 222 Q282 222 276 292 L282 340 L262 322 L262 300 L188 300 L186 330 L166 344 Z" fill="#4A2F24"/>
+  <circle cx="226" cy="280" r="40" fill="#F4D2B3"/>
+  <path d="M188 268 Q200 232 232 236 Q262 238 266 270 Q246 250 222 254 Q202 256 188 268Z" fill="#4A2F24"/>
+  <circle cx="214" cy="284" r="4.5" fill="#222"/><circle cx="244" cy="284" r="4.5" fill="#222"/>
+  <path d="M204 276 L220 270 M238 270 L254 276" stroke="#4A2F24" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+  <path d="M216 308 Q230 298 244 308" stroke="#A0453C" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+  <path d="M262 258 q7 12 0 18 q-7 -6 0 -18Z" fill="#7CC4E8"/>
+  <!-- menu standing on the table, tea picture on it -->
+  <g transform="translate(330 300)">
+    <rect x="0" y="0" width="92" height="94" rx="4" fill="#FFFDF7" stroke="#7A5A3A" stroke-width="4"/>
+    <rect x="10" y="8" width="72" height="6" rx="3" fill="#B33A32"/>
+    <!-- tea cup with tea bag -->
+    <path d="M24 38 h40 v16 a20 20 0 0 1 -40 0 Z" fill="#fff" stroke="#555" stroke-width="3"/>
+    <path d="M64 42 q14 0 14 10 q0 10 -16 10" fill="none" stroke="#555" stroke-width="3"/>
+    <path d="M27 41 h34 v6 h-34z" fill="#D98E2B"/>
+    <path d="M52 40 L60 24" stroke="#555" stroke-width="2"/><rect x="56" y="16" width="12" height="10" fill="#7CB56B" stroke="#555" stroke-width="1.5"/>
+    <rect x="18" y="80" width="56" height="5" rx="2.5" fill="#C9C2B4"/>
+    <circle cx="44" cy="48" r="34" fill="none" stroke="#C5372C" stroke-width="3" stroke-dasharray="6 5"/>
+  </g>
+  <!-- customer's arm pointing to the menu -->
+  <path d="M262 366 Q300 372 338 350" stroke="#D9793B" stroke-width="20" stroke-linecap="round" fill="none"/>
+  <path d="M338 350 L356 344" stroke="#F4D2B3" stroke-width="12" stroke-linecap="round"/>
+  <!-- thought bubble: she ordered tea -->
+  <circle cx="262" cy="206" r="6" fill="#fff" stroke="#999" stroke-width="2"/><circle cx="278" cy="186" r="9" fill="#fff" stroke="#999" stroke-width="2"/>
+  <ellipse cx="322" cy="140" rx="62" ry="46" fill="#fff" stroke="#999" stroke-width="2.5"/>
+  <g transform="translate(288 114)"><path d="M10 14 h44 v16 a22 22 0 0 1 -44 0 Z" fill="#fff" stroke="#555" stroke-width="3"/><path d="M54 18 q14 0 14 10 q0 10 -16 10" fill="none" stroke="#555" stroke-width="3"/><path d="M13 17 h38 v6 h-38z" fill="#D98E2B"/><path d="M42 16 L52 0" stroke="#555" stroke-width="2"/><rect x="48" y="-8" width="12" height="10" fill="#7CB56B" stroke="#555" stroke-width="1.5"/></g>
+
+  <g transform="translate(48 0)">
+  <!-- waiter standing, holding a tray with coffee, surprised -->
+  <rect x="512" y="440" width="26" height="110" rx="8" fill="#222B36"/><rect x="548" y="440" width="26" height="110" rx="8" fill="#222B36"/>
+  <rect x="504" y="544" width="40" height="14" rx="6" fill="#111"/><rect x="544" y="544" width="40" height="14" rx="6" fill="#111"/>
+  <path d="M496 300 Q496 262 543 262 Q590 262 590 300 L590 452 L496 452 Z" fill="#FFFFFF" stroke="#C9C2B4" stroke-width="2"/>
+  <path d="M512 330 h62 v130 h-62z" fill="#2F3B4C"/><path d="M520 330 L530 276 M566 330 L556 276" stroke="#2F3B4C" stroke-width="6"/>
+  <path d="M535 268 l8 12 l8 -12" fill="#B33A32"/>
+  <circle cx="543" cy="216" r="40" fill="#EFC49E"/>
+  <path d="M504 206 Q508 168 546 170 Q584 172 582 210 Q570 190 544 190 Q518 190 504 206Z" fill="#2B2B2B"/>
+  <circle cx="528" cy="220" r="5" fill="#222"/><circle cx="556" cy="220" r="5" fill="#222"/>
+  <path d="M518 206 L534 204 M550 204 L566 206" stroke="#2B2B2B" stroke-width="3.5" stroke-linecap="round"/>
+  <ellipse cx="542" cy="244" rx="7" ry="9" fill="#8E3A33"/>
+  <path d="M590 196 q8 13 0 20 q-8 -7 0 -20Z" fill="#7CC4E8"/>
+  <!-- waiter's arm and tray -->
+  <path d="M500 310 Q470 340 446 336" stroke="#FFFFFF" stroke-width="22" stroke-linecap="round" fill="none"/>
+  <path d="M500 310 Q470 340 446 336" stroke="#C9C2B4" stroke-width="1.5" fill="none"/>
+  <circle cx="444" cy="336" r="10" fill="#EFC49E"/>
+  <ellipse cx="436" cy="326" rx="52" ry="8" fill="#9AA1A9" stroke="#6F767E" stroke-width="2"/>
+  <!-- coffee cup on the tray -->
+  <path d="M414 296 h40 v14 a20 16 0 0 1 -40 0 Z" fill="#fff" stroke="#555" stroke-width="3"/>
+  <path d="M454 300 q13 0 13 9 q0 9 -15 9" fill="none" stroke="#555" stroke-width="3"/>
+  <path d="M417 299 h34 v6 h-34z" fill="#3B2314"/>
+  <path d="M424 286 q-6 -8 0 -16 q6 -8 0 -16 M440 286 q-6 -8 0 -16 q6 -8 0 -16" stroke="#9A9A9A" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  <!-- waiter is confused -->
+  <path d="M606 150 q0 -18 16 -18 q16 0 16 14 q0 10 -10 14 q-6 3 -6 10" stroke="#C5372C" stroke-width="6" fill="none" stroke-linecap="round"/><circle cx="622" cy="184" r="4.5" fill="#C5372C"/>
+  </g>
+</svg>
