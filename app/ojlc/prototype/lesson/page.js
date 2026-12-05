@@ -35,6 +35,10 @@ function Item({ it, n, total, student, onPrev, onNext }) {
 
       {it.skill === '聞く' && (
         <>
+          <div style={{ marginTop: 14 }}>
+            <audio controls preload="none" src={`/ojlc/audio/${it.id}.mp3`} style={{ width: '100%', maxWidth: 480 }} />
+            <div className="oj-small">再生すると、音声が流れる。先生が読み上げてもいい。</div>
+          </div>
           {it.scene && <p style={{ marginTop: 14 }}>{it.scene}</p>}
           {!student && (
             <div className="oj-scenario" style={{ whiteSpace: 'pre-line' }}>
