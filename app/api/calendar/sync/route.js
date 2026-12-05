@@ -7,7 +7,20 @@ const supabase = createClient(
   process.env.SUPABASE_SERVICE_ROLE_KEY
 )
 
-const TEACHER_TZ = 'Europe/London'
+const DEFAULT_TZ = 'Europe/London'
+
+// Each teacher's working hours are read in that teacher's own timezone
+// (teachers.timezone). 'UTC' or empty falls back to London time, as before.
+function teacherTz(teacher) {
+  const tz = teacher && teacher.timezone
+  if (!tz || tz === 'UTC') return DEFAULT_TZ
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: tz })
+    return tz
+  } catch (e) {
+    return DEFAULT_TZ
+  }
+}
 
 function getTzOffsetMinutes(date, timeZone) {
   const dtf = new Intl.DateTimeFormat('en-US', {
@@ -81,6 +94,8 @@ export async function POST(request) {
       return NextResponse.json({ error: 'Teacher not found' }, { status: 404 })
     }
 
+    const TEACHER_TZ = teacherTz(teacher)
+
     if (!teacher.google_access_token || !teacher.google_refresh_token) {
       return NextResponse.json({ error: 'Google Calendar not connected' }, { status: 400 })
     }
@@ -136,7 +151,7 @@ export async function POST(request) {
         .eq('id', teacher.id)
     }
 
-    // Delete all future slots from start of today (London) to avoid duplicates
+    // Delete all future slots from start of today (teacher's timezone) to avoid duplicates
     const todayParts = localDateParts(now, TEACHER_TZ)
     const startOfTodayUtc = wallClockToUtc(
       todayParts.year, todayParts.month, todayParts.day, 0, 0, TEACHER_TZ

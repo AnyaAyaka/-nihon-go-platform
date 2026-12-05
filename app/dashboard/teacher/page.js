@@ -464,6 +464,7 @@ export default function TeacherDashboardPage() {
           </h3>
           <p style={{ color: '#64748b', marginBottom: '20px' }}>
             Set your availability for each day of the week.
+            {' '}Times are in {(!teacher?.timezone || teacher.timezone === 'UTC') ? 'Europe/London' : teacher.timezone} time.
           </p>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
