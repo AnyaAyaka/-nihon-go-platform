@@ -240,7 +240,7 @@ function Options({ item, value, onPick }) {
           <span className="n">{o.value}</span>
           {o.svg
             ? <span aria-label={o.alt} dangerouslySetInnerHTML={{ __html: o.svg }} />
-            : <span>{o.text}</span>}
+            : <span>{o.text || `Reply ${o.value}`}</span>}
         </button>
       ))}
     </div>
@@ -723,7 +723,7 @@ export default function OjlcPrototypePage() {
         {step.type === 'read-intro' && (
           <div className="oj-card">
             <h1>Part 3: Reading</h1>
-            <p>10 questions. Each question has its own time limit, from 1 to 2 minutes. The time left is shown at the top.</p>
+            <p>10 questions. Each question has its own time limit, from 1 to 3 minutes. The time left is shown at the top.</p>
             <div className="oj-row"><button className="oj-btn" onClick={next}>Start reading</button></div>
           </div>
         )}
