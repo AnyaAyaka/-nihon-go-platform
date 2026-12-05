@@ -7,7 +7,20 @@ const supabase = createClient(
   process.env.SUPABASE_SERVICE_ROLE_KEY
 )
 
-const TEACHER_TZ = 'Europe/London'
+const DEFAULT_TZ = 'Europe/London'
+
+// Each teacher's working hours are read in that teacher's own timezone
+// (teachers.timezone). 'UTC' or empty falls back to London time, as before.
+function teacherTz(teacher) {
+  const tz = teacher && teacher.timezone
+  if (!tz || tz === 'UTC') return DEFAULT_TZ
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: tz })
+    return tz
+  } catch (e) {
+    return DEFAULT_TZ
+  }
+}
 
 // Get the UTC offset (in minutes) for a given instant in the teacher's timezone.
 // Positive means ahead of UTC (e.g. BST = +60).
@@ -89,6 +102,7 @@ export async function GET(request) {
 
     for (const teacher of teachers) {
       try {
+        const TEACHER_TZ = teacherTz(teacher)
         const { data: workingHours } = await supabase
           .from('teacher_working_hours')
           .select('*')
