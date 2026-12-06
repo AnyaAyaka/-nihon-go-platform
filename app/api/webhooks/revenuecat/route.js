@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 
-// App Store / Google Play で JLPT 模試パックが買われた時に、RevenueCat から届く。
+// App Store / Google Play で JLPT 模試パックか Reader Pass が買われた時に、RevenueCat から届く。
 // サイト（Stripe）で買った時と同じく jlpt_subscriptions に 60日分のアクセスを入れる。
 //
 // RevenueCat の Webhook 設定で Authorization ヘッダーに REVENUECAT_WEBHOOK_AUTH と同じ値を入れておく。
@@ -15,6 +15,42 @@ const supabase = createClient(
 const PRODUCT_RE = /^jlpt_(n[1-5])_60d$/
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const ACCESS_DAYS = 60
+const PASS_RE = /^reader_pass_(month|year)$/
+
+// Pass の購読が始まった、更新された、切れた。サイト（Stripe）で買った時と同じ reader_pass に入れる。
+// 解約（自動更新を止めた）だけでは止めない。払った期間の終わり（EXPIRATION）まで使える。
+async function passEvent(event, plan) {
+  const userId = String(event.app_user_id || '')
+  if (!UUID_RE.test(userId)) {
+    console.error('RevenueCat pass without a Supabase user id:', event.id)
+    return NextResponse.json({ received: true, skipped: 'anonymous' })
+  }
+  const source = String(event.store || '').toUpperCase() === 'APP_STORE' ? 'app_store' : 'play_store'
+  const end = event.expiration_at_ms ? new Date(event.expiration_at_ms).toISOString() : null
+  const refunded = event.type === 'CANCELLATION' && event.cancel_reason === 'CUSTOMER_SUPPORT'
+
+  let row = null
+  if (['INITIAL_PURCHASE', 'RENEWAL', 'PRODUCT_CHANGE', 'UNCANCELLATION', 'NON_RENEWING_PURCHASE'].includes(event.type) && end) {
+    row = { user_id: userId, plan, status: 'active', current_period_end: end, source }
+  } else if (event.type === 'EXPIRATION' || refunded) {
+    row = { user_id: userId, plan, status: 'ended', current_period_end: refunded ? new Date().toISOString() : (end || new Date().toISOString()), source }
+  }
+  if (!row) return NextResponse.json({ received: true })
+
+  // サイトで払っている Pass がまだ有効なら、ストア側の終了で止めない
+  if (row.status === 'ended') {
+    const { data: cur } = await supabase.from('reader_pass').select('source, status, current_period_end').eq('user_id', userId).maybeSingle()
+    if (cur && cur.source === 'stripe' && cur.status === 'active') return NextResponse.json({ received: true, skipped: 'stripe pass active' })
+  }
+
+  const { error } = await supabase.from('reader_pass')
+    .upsert({ ...row, updated_at: new Date().toISOString() }, { onConflict: 'user_id' })
+  if (error) {
+    console.error('Failed to save store pass:', error)
+    return NextResponse.json({ error: 'Save failed' }, { status: 500 })
+  }
+  return NextResponse.json({ received: true })
+}
 
 // 既存の一意キー（stripe_payment_id）を使い回すので、ストア購入には接頭辞を付けて区別する
 function purchaseKey(event) {
@@ -41,6 +77,10 @@ export async function POST(request) {
   if (event.environment === 'SANDBOX' && process.env.REVENUECAT_ALLOW_SANDBOX !== '1') {
     return NextResponse.json({ received: true, skipped: 'sandbox' })
   }
+
+  // Reader Pass（自動更新の定期購読）
+  const pass = PASS_RE.exec(String(event.product_id || ''))
+  if (pass) return passEvent(event, pass[1])
 
   const match = PRODUCT_RE.exec(String(event.product_id || ''))
   if (!match) return NextResponse.json({ received: true, skipped: 'not a JLPT pack' })

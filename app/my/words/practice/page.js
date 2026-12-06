@@ -1,0 +1,185 @@
+'use client'
+
+import { useState, useEffect, useRef } from 'react'
+import { supabase } from '../../../../lib/supabase'
+import { GAP, localDay, same } from '../../../../lib/vocab'
+import { useRouter } from 'next/navigation'
+import KanjiStrokes from '../../../components/KanjiStrokes'
+import '../../../ng-ui.css'
+
+// 単語のクイズ。1語につき1問。覚えてくるほど問題が難しくなる：
+//   箱0 → 単語を見て意味を選ぶ
+//   （漢字の語だけ）→ 漢字を見て読みを選ぶ
+//   次 → 意味を見て単語を選ぶ
+//   最後 → 意味を見て書く
+// まちがえた語はこの回の最後にもう一度出る。記録に残るのは最初の答えだけ。
+const sh = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1));[a[i], a[j]] = [a[j], a[i]] } return a }
+
+function build(w, all) {
+  const others = sh(all.filter(x => x.id !== w.id))
+  // 漢字に読みが付いている語は、「読みを選ぶ」の段が1つ増える
+  const kanji = /[\u4e00-\u9fff]/.test(w.term) && !!w.reading
+  const readings = [...new Set(others.map(x => x.reading).filter(r => r && r !== w.reading))]
+  const steps = kanji && readings.length ? ['meaning', 'reading', 'word', 'write'] : ['meaning', 'word', 'write']
+  const kind = all.length < 2 ? 'write' : steps[Math.min(w.box, steps.length - 1)]
+  if (kind === 'reading') {
+    const o = sh([w.reading, ...readings.slice(0, 3)])
+    return { w, kind, label: 'How do you read this?', q: w.term, o, a: w.reading }
+  }
+  if (kind === 'meaning') {
+    const o = sh([w.meaning, ...[...new Set(others.map(x => x.meaning))].filter(m => m !== w.meaning).slice(0, 3)])
+    return { w, kind, label: 'What does this mean?', q: w.term, sub: w.reading, o, a: w.meaning }
+  }
+  if (kind === 'word') {
+    const o = sh([w.term, ...[...new Set(others.map(x => x.term))].filter(t => t !== w.term).slice(0, 3)])
+    return { w, kind, label: 'Which word is it?', q: w.meaning, o, a: w.term }
+  }
+  return { w, kind, label: w.reading ? 'Write it in Japanese (kana is fine)' : 'Write the word', q: w.meaning, a: w.term }
+}
+
+export default function PracticePage() {
+  const router = useRouter()
+  const [loading, setLoading] = useState(true)
+  const [qs, setQs] = useState([])
+  const [at, setAt] = useState(0)
+  const [picked, setPicked] = useState(null)
+  const [typed, setTyped] = useState('')
+  const [tally, setTally] = useState({ ok: 0, no: 0 })
+  const [extra, setExtra] = useState(false)
+  const [pool, setPool] = useState([])
+  const done = useRef(new Set())
+  const input = useRef(null)
+
+  useEffect(() => { load() }, [])
+  useEffect(() => { if (input.current) input.current.focus() }, [at])
+
+  async function load() {
+    const { data: { session } } = await supabase.auth.getSession()
+    if (!session?.user) { router.push('/auth?next=/my/words/practice'); return }
+    const { data } = await supabase.from('vocab_words').select('*').eq('user_id', session.user.id).order('due_on')
+    const all = data || []
+    let pick = all.filter(w => w.due_on <= localDay())
+    // 今日の分がなければ、近いうちに出る語で練習する（記録の間隔は変えない）
+    if (!pick.length) { pick = all.slice(0, 10); setExtra(true) }
+    setPool(all)
+    setQs(sh(pick.slice(0, 20)).map(w => build(w, all)))
+    setLoading(false)
+  }
+
+  const q = qs[at]
+
+  async function answer(choice) {
+    if (picked !== null) return
+    const right = q.kind === 'write'
+      ? same(choice, q.w.term) || (q.w.reading && same(choice, q.w.reading))
+      : choice === q.a
+    setPicked({ choice, right })
+
+    if (!right && !q.again) setQs(list => [...list, { ...build(q.w, pool), again: true }])
+    if (done.current.has(q.w.id)) return
+    done.current.add(q.w.id)
+    setTally(t => ({ ok: t.ok + (right ? 1 : 0), no: t.no + (right ? 0 : 1) }))
+    if (extra && right) return   // 前倒しの練習で正解しても、次の予定は早めない
+
+    const box = right ? Math.min(q.w.box + 1, GAP.length - 1) : 0
+    await supabase.from('vocab_words').update({
+      box,
+      due_on: right ? localDay(GAP[box]) : localDay(1),
+      right_streak: right ? q.w.right_streak + 1 : 0,
+      wrong_count: right ? q.w.wrong_count : q.w.wrong_count + 1,
+      last_seen: new Date().toISOString(),
+    }).eq('id', q.w.id)
+  }
+
+  function next() { setPicked(null); setTyped(''); setAt(i => i + 1) }
+
+  if (loading) return <div className="ng"><div className="ng-wrap ng-app">Loading…</div></div>
+
+  if (!qs.length) return (
+    <div className="ng"><div className="ng-wrap ng-app" style={{ maxWidth: 680 }}>
+      <div className="ng-bar"><h1 className="ng-title">Practice<span>no words yet</span></h1></div>
+      <div className="ng-panel">
+        <p style={{ margin: '0 0 14px' }}>Add some words first.</p>
+        <button className="ng-btn" onClick={() => router.push('/my/words')}>Words</button>
+      </div>
+    </div></div>
+  )
+
+  if (!q) return (
+    <div className="ng"><div className="ng-wrap ng-app" style={{ maxWidth: 680 }}>
+      <div className="ng-bar"><h1 className="ng-title">Practice<span>done</span></h1></div>
+      <div className="ng-panel">
+        <p style={{ fontFamily: 'var(--read)', fontSize: '1.6rem', margin: 0 }}>{tally.ok} / {tally.ok + tally.no}</p>
+        <p className="hint" style={{ margin: '8px 0 16px' }}>
+          Words you knew come back later, with a longer gap each time. Words you missed come back tomorrow.
+        </p>
+        <div className="ng-cta">
+          <button className="ng-btn" onClick={() => router.push('/my/words')}>Words</button>
+          <button className="ng-btn ghost" onClick={() => router.push('/my')}>Today</button>
+        </div>
+      </div>
+    </div></div>
+  )
+
+  const total = qs.length
+  return (
+    <div className="ng">
+      <div className="ng-wrap ng-app" style={{ maxWidth: 680 }}>
+        <div className="ng-bar">
+          <h1 className="ng-title">Practice<span>{at + 1} / {total}</span></h1>
+          <button className="ng-btn ghost" onClick={() => router.push('/my/words')}>Stop</button>
+        </div>
+        {extra && at === 0 && (
+          <div className="ng-msg" style={{ marginBottom: 14 }}>Nothing is due today, so this is extra practice.</div>
+        )}
+
+        <div className="ng-panel">
+          <div className="ng-tag">{q.label}{q.again ? ' · once more' : ''}</div>
+          <p style={{ fontFamily: 'var(--read)', fontSize: q.kind === 'meaning' || q.kind === 'reading' ? '2rem' : '1.4rem', lineHeight: 1.4, margin: '12px 0 4px' }}>{q.q}</p>
+          {q.sub && <p className="hint" style={{ margin: '0 0 12px' }}>{q.sub}</p>}
+
+          {q.kind !== 'write' ? q.o.map(o => {
+            const shown = picked !== null
+            const right = shown && o === q.a
+            const wrong = shown && o === picked.choice && o !== q.a
+            return (
+              <button key={o} disabled={shown} onClick={() => answer(o)}
+                style={{
+                  display: 'block', width: '100%', textAlign: 'left', font: 'inherit',
+                  fontFamily: q.kind === 'word' ? 'var(--read)' : 'inherit', fontSize: '1.08rem',
+                  minHeight: 48, padding: '11px 13px', marginTop: 8, background: right ? '#E7EFE9' : wrong ? 'var(--shu-soft)' : '#fff',
+                  cursor: shown ? 'default' : 'pointer', color: 'var(--ink)',
+                  border: '1px solid ' + (right ? '#2E6B4F' : wrong ? 'var(--shu)' : 'var(--line)')
+                }}>{o}</button>
+            )
+          }) : (
+            <form onSubmit={e => { e.preventDefault(); if (typed.trim()) answer(typed) }}
+              style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
+              <input ref={input} className="ng-input" style={{ flex: 1, minWidth: 180, fontSize: 18 }} value={typed}
+                disabled={picked !== null} onChange={e => setTyped(e.target.value)} aria-label="Your answer"
+                autoComplete="off" autoCapitalize="off" spellCheck={false} lang="ja" />
+              <button className="ng-btn" disabled={picked !== null}>Check</button>
+            </form>
+          )}
+
+          {picked !== null && (
+            <>
+              <p style={{ fontSize: '.98rem', lineHeight: 1.8, margin: '14px 0 0', padding: '10px 12px',
+                background: picked.right ? '#E7EFE9' : 'var(--shu-soft)',
+                border: '1px solid ' + (picked.right ? '#C3D8C9' : '#EBC9C4') }}>
+                <strong style={{ color: picked.right ? '#2E6B4F' : 'var(--shu)' }}>{picked.right ? '○ ' : '✕ '}</strong>
+                <span style={{ fontFamily: 'var(--read)' }}>{q.w.term}</span>
+                {q.w.reading ? `（${q.w.reading}）` : ''}　{q.w.meaning}
+                {!picked.right && !q.again ? <span className="hint">　You will see it again at the end.</span> : null}
+              </p>
+              <KanjiStrokes text={q.w.term} />
+              <div style={{ marginTop: 14 }}>
+                <button className="ng-btn" onClick={next} autoFocus>{at + 1 === total ? 'Finish' : 'Next'}</button>
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}

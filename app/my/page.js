@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '../../lib/supabase'
 import { dueCount } from '../../lib/review'
+import { localDay } from '../../lib/vocab'
 import { useRouter } from 'next/navigation'
 import { isNativeApp } from '../../lib/native'
 import Reminder from './Reminder'
@@ -16,6 +17,7 @@ export default function MyWorkPage() {
   const [rows, setRows] = useState([])
   const [catalog, setCatalog] = useState({})
   const [due, setDue] = useState(0)
+  const [wordsDue, setWordsDue] = useState(0)
   const [mocks, setMocks] = useState({})
   const [history, setHistory] = useState([])
   const [native, setNative] = useState(false)
@@ -49,6 +51,9 @@ export default function MyWorkPage() {
     }
     const { data: prog } = await supabase.from('progress').select('*').eq('user_id', user.id)
     setDue(await dueCount(user.id))
+    const { count: wd } = await supabase.from('vocab_words').select('id', { count: 'exact', head: true })
+      .eq('user_id', user.id).lte('due_on', localDay())
+    setWordsDue(wd || 0)
     setHistory((prog || []).slice().sort((a, b) =>
       String(b.completed_at || '').localeCompare(String(a.completed_at || ''))))
 
@@ -102,7 +107,7 @@ export default function MyWorkPage() {
           <h2>Keep your progress</h2>
           <p className="hint" style={{ margin: '6px 0 14px' }}>
             With a free account you can take the mini test after each story, keep a review list of what you got wrong,
-            and see everything you have read.
+            see everything you have read, and turn up to 25 of your own words into quizzes.
           </p>
           <div className="ng-cta">
             <a className="ng-btn" href="/auth?mode=signup&next=/my">Create a free account</a>
@@ -124,6 +129,9 @@ export default function MyWorkPage() {
             <button className="ng-btn" onClick={() => router.push('/my/stories')}>Pick a story</button>
             <button className="ng-btn ghost" onClick={() => router.push('/my/review')}>
               Review{due > 0 ? ` ${due}` : ''}
+            </button>
+            <button className="ng-btn ghost" onClick={() => router.push('/my/words')}>
+              Words{wordsDue > 0 ? ` ${wordsDue}` : ''}
             </button>
             <a className="ng-btn ghost" href="/dashboard">Dashboard</a>
             <a className="ng-btn ghost" href="/account">Account</a>
