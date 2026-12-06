@@ -59,9 +59,9 @@ export default function MockRecorder({ level = 'N3', mockNum, section }) {
   return (
     <div style={{
       position: 'fixed', bottom: 16, left: 16, right: 16, zIndex: 9999, margin: '0 auto', maxWidth: 420,
-      background: state === 'saved' ? '#E7EFE9' : '#FBFAF6',
-      border: '1px solid ' + (state === 'saved' ? '#C3D8C9' : '#D8D3C6'),
-      borderLeft: '3px solid ' + (state === 'saved' ? '#2E6B4F' : '#C5372C'),
+      background: state === 'saved' ? '#f0fdf4' : '#FBFAF6',
+      border: '1px solid ' + (state === 'saved' ? '#bbf7d0' : '#D8D3C6'),
+      borderLeft: '3px solid ' + (state === 'saved' ? '#15803d' : '#C5372C'),
       padding: '12px 16px', fontSize: '.9rem', lineHeight: 1.7,
       fontFamily: '"Zen Kaku Gothic New", "Hiragino Sans", system-ui, sans-serif'
     }}>

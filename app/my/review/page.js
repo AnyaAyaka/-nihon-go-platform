@@ -148,9 +148,9 @@ export default function ReviewPage() {
               <button key={String(val)} disabled={shown} onClick={() => answer(val)}
                 style={{
                   display: 'block', width: '100%', textAlign: 'left', font: 'inherit', fontFamily: 'var(--read)',
-                  fontSize: '1.02rem', padding: '11px 13px', marginBottom: 6, background: '#fff',
+                  fontSize: '1.02rem', padding: '11px 13px', marginBottom: 6, background: '#fff', borderRadius: 8,
                   cursor: shown ? 'default' : 'pointer',
-                  border: '1px solid ' + (right ? '#2E6B4F' : wrong ? 'var(--shu)' : 'var(--line)')
+                  border: '1px solid ' + (right ? '#15803d' : wrong ? 'var(--shu)' : 'var(--line)')
                 }}>
                 {q.t !== 'judge' && <span className="ng-tag" style={{ marginRight: 10 }}>{m + 1}</span>}
                 {q.t === 'judge' ? (o ? '○ Correct' : '✕ Not correct') : R(o)}
@@ -160,10 +160,10 @@ export default function ReviewPage() {
 
           {picked !== null && (
             <>
-              <p style={{ fontSize: '.92rem', lineHeight: 1.9, margin: '12px 0 0', padding: '10px 12px',
-                background: correct() ? '#E7EFE9' : 'var(--shu-soft)',
-                border: '1px solid ' + (correct() ? '#C3D8C9' : '#EBC9C4') }}>
-                <strong style={{ color: correct() ? '#2E6B4F' : 'var(--shu)' }}>{correct() ? '○　' : '✕　'}</strong>
+              <p style={{ fontSize: '.92rem', lineHeight: 1.9, margin: '12px 0 0', padding: '10px 12px', borderRadius: 8,
+                background: correct() ? '#f0fdf4' : 'var(--shu-soft)',
+                border: '1px solid ' + (correct() ? '#bbf7d0' : '#fecdd3') }}>
+                <strong style={{ color: correct() ? '#15803d' : 'var(--shu)' }}>{correct() ? '○　' : '✕　'}</strong>
                 {R(q.why)}
               </p>
               <div style={{ marginTop: 14 }}>

@@ -97,7 +97,7 @@ export default function GrammarDrillPage() {
   const box = (right, wrong) => ({
     display: 'block', width: '100%', textAlign: 'left', font: 'inherit', fontFamily: 'var(--read)',
     fontSize: '1.02rem', padding: '10px 12px', marginBottom: 6, borderRadius: 2, background: '#fff',
-    border: '1px solid ' + (right ? '#2E6B4F' : wrong ? 'var(--shu)' : 'var(--line)')
+    border: '1px solid ' + (right ? '#15803d' : wrong ? 'var(--shu)' : 'var(--line)')
   })
 
   return (
@@ -177,9 +177,9 @@ export default function GrammarDrillPage() {
               )}
 
               {done && (
-                <p style={{ fontSize: '.92rem', lineHeight: 1.9, background: right ? '#E7EFE9' : 'var(--shu-soft)',
-                  border: '1px solid ' + (right ? '#C3D8C9' : '#EBC9C4'), padding: '10px 12px', margin: '10px 0 0' }}>
-                  <strong style={{ color: right ? '#2E6B4F' : 'var(--shu)' }}>{right ? '○　' : '✕　'}</strong>{R(q.why)}
+                <p style={{ fontSize: '.92rem', lineHeight: 1.9, background: right ? '#f0fdf4' : 'var(--shu-soft)',
+                  border: '1px solid ' + (right ? '#bbf7d0' : '#fecdd3'), padding: '10px 12px', margin: '10px 0 0' }}>
+                  <strong style={{ color: right ? '#15803d' : 'var(--shu)' }}>{right ? '○　' : '✕　'}</strong>{R(q.why)}
                 </p>
               )}
             </div>

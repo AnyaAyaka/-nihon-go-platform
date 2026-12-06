@@ -144,18 +144,23 @@ export default function WordsPage() {
   const full = !use.unlimited && use.used >= use.limit
 
   const row = w => (
-    <div key={w.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center',
-      padding: '9px 0', borderTop: '1px solid var(--line)', flexWrap: 'wrap' }}>
-      <span style={{ fontFamily: 'var(--read)', fontSize: '1.1rem', minWidth: 120 }}>
-        {w.term}{w.reading ? <span className="hint" style={{ fontSize: '.85rem' }}>　{w.reading}</span> : null}
-      </span>
-      <span style={{ flex: 1, minWidth: 140 }}>{w.meaning}</span>
-      <span className="ng-tag">{w.box >= 3 ? 'Known' : w.due_on <= localDay() ? 'Due' : `Next ${w.due_on}`}</span>
-      {kanjiIn(w.term).length > 0 && (
-        <button className="ng-mini" onClick={() => setOpen(o => o === w.id ? null : w.id)}>{open === w.id ? 'Close' : 'Strokes'}</button>
-      )}
-      {w.source === 'self' && <button className="ng-mini" onClick={() => remove(w.id)} aria-label={`Delete ${w.term}`}>Delete</button>}
-      {open === w.id && <div style={{ flexBasis: '100%' }}><KanjiStrokes text={w.term} /></div>}
+    <div key={w.id} style={{ padding: '12px 0', borderTop: '1px solid var(--line)' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'flex-start' }}>
+        <div style={{ minWidth: 0 }}>
+          <div style={{ fontSize: '1.15rem', fontWeight: 600, color: 'var(--ink)' }}>
+            {w.term}{w.reading ? <span style={{ fontSize: '.85rem', fontWeight: 400, color: 'var(--muted)', marginLeft: 8 }}>{w.reading}</span> : null}
+          </div>
+          <div style={{ color: 'var(--ink-2)' }}>{w.meaning}</div>
+        </div>
+        <span className="ng-tag" style={{ flex: 'none', marginTop: 4 }}>{w.box >= 3 ? 'Known' : w.due_on <= localDay() ? 'Due' : `Next ${w.due_on}`}</span>
+      </div>
+      <div style={{ display: 'flex', gap: 4, marginTop: 2, marginLeft: -8 }}>
+        {kanjiIn(w.term).length > 0 && (
+          <button className="ng-mini" onClick={() => setOpen(o => o === w.id ? null : w.id)}>{open === w.id ? 'Close strokes' : 'Stroke order'}</button>
+        )}
+        {w.source === 'self' && <button className="ng-mini" style={{ color: 'var(--muted)' }} onClick={() => remove(w.id)} aria-label={`Delete ${w.term}`}>Delete</button>}
+      </div>
+      {open === w.id && <KanjiStrokes text={w.term} />}
     </div>
   )
 
@@ -194,12 +199,12 @@ export default function WordsPage() {
             </div>
           ) : !bulkOpen ? (
             <>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 8 }}>
-                <input className="ng-input" placeholder="Word, e.g. 温める" value={one.term} aria-label="Word"
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))', gap: 8 }}>
+                <input className="ng-input" style={{ minWidth: 0, width: '100%' }} placeholder="Word, e.g. 温める" value={one.term} aria-label="Word"
                   onChange={e => setOne(o => ({ ...o, term: e.target.value }))} />
-                <input className="ng-input" placeholder="Reading (optional)" value={one.reading} aria-label="Reading"
+                <input className="ng-input" style={{ minWidth: 0, width: '100%' }} placeholder="Reading (optional)" value={one.reading} aria-label="Reading"
                   onChange={e => setOne(o => ({ ...o, reading: e.target.value }))} />
-                <input className="ng-input" placeholder="Meaning, e.g. to warm up" value={one.meaning} aria-label="Meaning"
+                <input className="ng-input" style={{ minWidth: 0, width: '100%' }} placeholder="Meaning, e.g. to warm up" value={one.meaning} aria-label="Meaning"
                   onChange={e => setOne(o => ({ ...o, meaning: e.target.value }))} />
               </div>
               <div className="ng-cta" style={{ marginTop: 10 }}>
@@ -219,7 +224,7 @@ export default function WordsPage() {
             </>
           ) : (
             <>
-              <textarea className="ng-textarea" rows={7} value={bulk} onChange={e => setBulk(e.target.value)}
+              <textarea className="ng-textarea" style={{ width: '100%' }} rows={7} value={bulk} onChange={e => setBulk(e.target.value)}
                 aria-label="Word list"
                 placeholder={'One word per line:\n温める, あたためる, to warm up\n切る, きる, to cut\n夕食, dinner'} />
               <div className="ng-cta" style={{ marginTop: 10 }}>
@@ -240,9 +245,9 @@ export default function WordsPage() {
                   <div key={i} style={{ display: 'grid', gridTemplateColumns: '28px minmax(0,1fr) minmax(0,1fr) minmax(0,1.4fr)',
                     gap: 6, alignItems: 'center', padding: '4px 0', borderTop: '1px solid var(--line)', opacity: w.on ? 1 : .45 }}>
                     <input type="checkbox" checked={w.on} onChange={e => set('on', e.target.checked)} aria-label={`Keep ${w.term}`} />
-                    <input className="ng-input" value={w.term} onChange={e => set('term', e.target.value)} aria-label="Word" />
-                    <input className="ng-input" value={w.reading} onChange={e => set('reading', e.target.value)} aria-label="Reading" />
-                    <input className="ng-input" value={w.meaning} onChange={e => set('meaning', e.target.value)} aria-label="Meaning" />
+                    <input className="ng-input" style={{ minWidth: 0 }} value={w.term} onChange={e => set('term', e.target.value)} aria-label="Word" />
+                    <input className="ng-input" style={{ minWidth: 0 }} value={w.reading} onChange={e => set('reading', e.target.value)} aria-label="Reading" />
+                    <input className="ng-input" style={{ minWidth: 0 }} value={w.meaning} onChange={e => set('meaning', e.target.value)} aria-label="Meaning" />
                   </div>
                 )
               })}
