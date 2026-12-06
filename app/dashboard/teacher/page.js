@@ -379,6 +379,12 @@ export default function TeacherDashboardPage() {
                       <p style={{ color: '#64748b', fontSize: '14px' }}>
                         {lesson.profiles?.email}
                       </p>
+                      {lesson.profiles?.email && (
+                        <a href={`/teach/words?email=${encodeURIComponent(lesson.profiles.email)}`}
+                          style={{ display: 'inline-block', marginTop: '6px', fontSize: '13px', color: '#2C4A6E' }}>
+                          単語を出す
+                        </a>
+                      )}
                       <p style={{ color: '#3b82f6', fontSize: '14px', marginTop: '8px' }}>
                         {formatDateTime(lesson.start_time)}
                       </p>

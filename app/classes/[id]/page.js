@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '../../../lib/supabase'
 import { useRouter, useParams } from 'next/navigation'
+import { parseList } from '../../../lib/vocab'
 import '../../ng-ui.css'
 
 
@@ -31,6 +32,27 @@ export default function ClassDetailPage() {
   const [pick, setPick] = useState({ ref_id: '', kind: 'story', due_on: '' })
   const [error, setError] = useState('')
   const [note, setNote] = useState('')
+  const [wordList, setWordList] = useState('')
+  const [wordNote, setWordNote] = useState('')
+
+  // 単語を出す。クラスの生徒それぞれの「Words」に入り、メールが届く
+  async function assignWords(e) {
+    e.preventDefault()
+    const words = parseList(wordList)
+    if (!words.length) return
+    setWordNote('出しています…')
+    const { data: { session } } = await supabase.auth.getSession()
+    const r = await fetch('/api/vocab/assign', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+      body: JSON.stringify({ classId: id, words })
+    })
+    const j = await r.json().catch(() => ({}))
+    if (!r.ok) { setWordNote(j.error || 'うまく出せませんでした'); return }
+    setWordNote(`${j.students}人に ${j.words}語を出しました。` +
+      (j.missing?.length ? `　まだサインインしていない生徒（${j.missing.length}人）には届いていません。` : ''))
+    setWordList('')
+  }
 
   useEffect(() => { load() }, [id])
 
@@ -341,6 +363,20 @@ export default function ClassDetailPage() {
               onChange={e => setMockPick(p => ({ ...p, due_on: e.target.value }))} />
             <button className="ng-btn" type="submit">出す</button>
           </div>
+        </form>
+
+        <form className="ng-panel" onSubmit={assignWords}>
+          <h2>単語を出す</h2>
+          <p className="hint">今日のレッスンの単語。1行に1語、「単語, 読み, 意味」か「単語, 意味」。意味は英語で。
+            クラス全員の「Words」に入って、メールが届きます。</p>
+          <textarea className="ng-textarea" rows={5} value={wordList} onChange={e => setWordList(e.target.value)}
+            aria-label="単語の一覧" placeholder={'温める, あたためる, to warm up\n切る, きる, to cut'} />
+          <div className="ng-field" style={{ marginTop: 8 }}>
+            <button className="ng-btn" type="submit" disabled={!parseList(wordList).length}>
+              {parseList(wordList).length ? `${parseList(wordList).length}語を出す` : '出す'}
+            </button>
+          </div>
+          {wordNote && <p className="hint" style={{ marginTop: 8 }}>{wordNote}</p>}
         </form>
 
         <div className="ng-panel">
