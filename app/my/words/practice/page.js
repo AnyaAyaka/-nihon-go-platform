@@ -135,7 +135,7 @@ export default function PracticePage() {
 
         <div className="ng-panel">
           <div className="ng-tag">{q.label}{q.again ? ' · once more' : ''}</div>
-          <p style={{ fontFamily: 'var(--read)', fontSize: q.kind === 'meaning' || q.kind === 'reading' ? '2rem' : '1.4rem', lineHeight: 1.4, margin: '12px 0 4px' }}>{q.q}</p>
+          <p style={{ fontWeight: 600, color: 'var(--ink)', fontSize: q.kind === 'meaning' || q.kind === 'reading' ? '2.2rem' : '1.4rem', lineHeight: 1.3, margin: '14px 0 4px' }}>{q.q}</p>
           {q.sub && <p className="hint" style={{ margin: '0 0 12px' }}>{q.sub}</p>}
 
           {q.kind !== 'write' ? q.o.map(o => {
@@ -147,15 +147,15 @@ export default function PracticePage() {
                 style={{
                   display: 'block', width: '100%', textAlign: 'left', font: 'inherit',
                   fontFamily: q.kind === 'word' ? 'var(--read)' : 'inherit', fontSize: '1.08rem',
-                  minHeight: 48, padding: '11px 13px', marginTop: 8, background: right ? '#E7EFE9' : wrong ? 'var(--shu-soft)' : '#fff',
+                  minHeight: 48, padding: '11px 13px', marginTop: 8, borderRadius: 8, background: right ? '#f0fdf4' : wrong ? 'var(--shu-soft)' : '#fff',
                   cursor: shown ? 'default' : 'pointer', color: 'var(--ink)',
-                  border: '1px solid ' + (right ? '#2E6B4F' : wrong ? 'var(--shu)' : 'var(--line)')
+                  border: '1px solid ' + (right ? '#15803d' : wrong ? 'var(--shu)' : 'var(--line)')
                 }}>{o}</button>
             )
           }) : (
             <form onSubmit={e => { e.preventDefault(); if (typed.trim()) answer(typed) }}
               style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
-              <input ref={input} className="ng-input" style={{ flex: 1, minWidth: 180, fontSize: 18 }} value={typed}
+              <input ref={input} className="ng-input" style={{ flex: 1, minWidth: 0, fontSize: 18 }} value={typed}
                 disabled={picked !== null} onChange={e => setTyped(e.target.value)} aria-label="Your answer"
                 autoComplete="off" autoCapitalize="off" spellCheck={false} lang="ja" />
               <button className="ng-btn" disabled={picked !== null}>Check</button>
@@ -164,10 +164,10 @@ export default function PracticePage() {
 
           {picked !== null && (
             <>
-              <p style={{ fontSize: '.98rem', lineHeight: 1.8, margin: '14px 0 0', padding: '10px 12px',
-                background: picked.right ? '#E7EFE9' : 'var(--shu-soft)',
-                border: '1px solid ' + (picked.right ? '#C3D8C9' : '#EBC9C4') }}>
-                <strong style={{ color: picked.right ? '#2E6B4F' : 'var(--shu)' }}>{picked.right ? '○ ' : '✕ '}</strong>
+              <p style={{ fontSize: '.98rem', lineHeight: 1.8, margin: '14px 0 0', padding: '10px 12px', borderRadius: 8,
+                background: picked.right ? '#f0fdf4' : 'var(--shu-soft)',
+                border: '1px solid ' + (picked.right ? '#bbf7d0' : '#fecdd3') }}>
+                <strong style={{ color: picked.right ? '#15803d' : 'var(--shu)' }}>{picked.right ? '○ ' : '✕ '}</strong>
                 <span style={{ fontFamily: 'var(--read)' }}>{q.w.term}</span>
                 {q.w.reading ? `（${q.w.reading}）` : ''}　{q.w.meaning}
                 {!picked.right && !q.again ? <span className="hint">　You will see it again at the end.</span> : null}

@@ -28,7 +28,7 @@ async function strokes(ch) {
 function One({ ch, run }) {
   const [paths, setPaths] = useState(null)
   useEffect(() => { let on = true; strokes(ch).then(p => on && setPaths(p)); return () => { on = false } }, [ch])
-  const box = { width: 116, height: 116, background: '#fff', border: '1px solid var(--line)' }
+  const box = { width: 116, height: 116, background: '#fff', border: '1px solid var(--line)', borderRadius: 8 }
   if (!paths) return <div style={box} />
   if (!paths.length) return <div style={{ ...box, display: 'grid', placeItems: 'center', fontSize: 64, fontFamily: 'var(--read)' }}>{ch}</div>
   return (
