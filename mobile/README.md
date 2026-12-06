@@ -25,6 +25,9 @@ App Store と Google Play に出すための殻。
    ・jlpt_n3_60d
    ・jlpt_n2_60d
    ・jlpt_n1_60d
+   Reader Pass は「自動更新サブスクリプション」で、ID はこの2つ（同じサブスクリプショングループに入れる）
+   ・reader_pass_month
+   ・reader_pass_year
 7. RevenueCat の Webhook に `https://app.nihongo-world.com/api/webhooks/revenuecat` を登録して、Authorization に好きな長い文字列を入れる
 8. Vercel の環境変数に追加
    ・`NEXT_PUBLIC_REVENUECAT_IOS_KEY`：RevenueCat の iOS 用キー

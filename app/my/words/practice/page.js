@@ -4,18 +4,28 @@ import { useState, useEffect, useRef } from 'react'
 import { supabase } from '../../../../lib/supabase'
 import { GAP, localDay, same } from '../../../../lib/vocab'
 import { useRouter } from 'next/navigation'
+import KanjiStrokes from '../../../components/KanjiStrokes'
 import '../../../ng-ui.css'
 
 // 単語のクイズ。1語につき1問。覚えてくるほど問題が難しくなる：
 //   箱0 → 単語を見て意味を選ぶ
-//   箱1 → 意味を見て単語を選ぶ
-//   箱2から → 意味を見て書く
+//   （漢字の語だけ）→ 漢字を見て読みを選ぶ
+//   次 → 意味を見て単語を選ぶ
+//   最後 → 意味を見て書く
 // まちがえた語はこの回の最後にもう一度出る。記録に残るのは最初の答えだけ。
 const sh = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1));[a[i], a[j]] = [a[j], a[i]] } return a }
 
 function build(w, all) {
   const others = sh(all.filter(x => x.id !== w.id))
-  const kind = all.length < 2 ? 'write' : w.box === 0 ? 'meaning' : w.box === 1 ? 'word' : 'write'
+  // 漢字に読みが付いている語は、「読みを選ぶ」の段が1つ増える
+  const kanji = /[\u4e00-\u9fff]/.test(w.term) && !!w.reading
+  const readings = [...new Set(others.map(x => x.reading).filter(r => r && r !== w.reading))]
+  const steps = kanji && readings.length ? ['meaning', 'reading', 'word', 'write'] : ['meaning', 'word', 'write']
+  const kind = all.length < 2 ? 'write' : steps[Math.min(w.box, steps.length - 1)]
+  if (kind === 'reading') {
+    const o = sh([w.reading, ...readings.slice(0, 3)])
+    return { w, kind, label: 'How do you read this?', q: w.term, o, a: w.reading }
+  }
   if (kind === 'meaning') {
     const o = sh([w.meaning, ...[...new Set(others.map(x => x.meaning))].filter(m => m !== w.meaning).slice(0, 3)])
     return { w, kind, label: 'What does this mean?', q: w.term, sub: w.reading, o, a: w.meaning }
@@ -125,7 +135,7 @@ export default function PracticePage() {
 
         <div className="ng-panel">
           <div className="ng-tag">{q.label}{q.again ? ' · once more' : ''}</div>
-          <p style={{ fontFamily: 'var(--read)', fontSize: q.kind === 'meaning' ? '2rem' : '1.4rem', lineHeight: 1.4, margin: '12px 0 4px' }}>{q.q}</p>
+          <p style={{ fontFamily: 'var(--read)', fontSize: q.kind === 'meaning' || q.kind === 'reading' ? '2rem' : '1.4rem', lineHeight: 1.4, margin: '12px 0 4px' }}>{q.q}</p>
           {q.sub && <p className="hint" style={{ margin: '0 0 12px' }}>{q.sub}</p>}
 
           {q.kind !== 'write' ? q.o.map(o => {
@@ -162,6 +172,7 @@ export default function PracticePage() {
                 {q.w.reading ? `（${q.w.reading}）` : ''}　{q.w.meaning}
                 {!picked.right && !q.again ? <span className="hint">　You will see it again at the end.</span> : null}
               </p>
+              <KanjiStrokes text={q.w.term} />
               <div style={{ marginTop: 14 }}>
                 <button className="ng-btn" onClick={next} autoFocus>{at + 1 === total ? 'Finish' : 'Next'}</button>
               </div>

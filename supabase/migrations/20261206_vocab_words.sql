@@ -48,3 +48,13 @@ end $$;
 drop trigger if exists vocab_words_keep_owner on public.vocab_words;
 create trigger vocab_words_keep_owner before update on public.vocab_words
   for each row execute function public.vocab_words_keep_owner();
+
+-- AIの自動入力と写真読み取りの、1日の回数。サーバーだけが読み書きする（ポリシーなし）
+create table if not exists public.vocab_ai_usage (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  day date not null,
+  photos integer not null default 0,
+  lookups integer not null default 0,
+  primary key (user_id, day)
+);
+alter table public.vocab_ai_usage enable row level security;
