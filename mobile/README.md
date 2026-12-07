@@ -62,7 +62,7 @@ Xcode で一回だけやること
 
 ## アイコンと起動画面
 
-ロゴ（`public/logo-mark.svg`）から作ってある。元の画像は `assets/` に入っている。
+Nihon GO! World のロゴ（紺地に校舎と文字、nihongo-world.com と同じもの）から作ってある。元の画像は `assets/` に入っている。
 ロゴを変えた時は `assets/` の画像を差し替えて、これを流す。
 
 ```
@@ -70,7 +70,7 @@ cd mobile
 npx capacitor-assets generate --ios --android
 ```
 
-Android の通知アイコン（白いだるま）は `android/app/src/main/res/drawable-*/ic_stat_icon.png`。
+Android の通知アイコン（白い校舎のマーク）は `android/app/src/main/res/drawable-*/ic_stat_icon.png`。
 
 ## WordPress 側に一回だけ貼るもの
 
