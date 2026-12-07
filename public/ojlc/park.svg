@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 600" role="img" aria-label="A scene in a park">
+  <!-- sky, clouds, grass -->
+  <rect width="900" height="600" fill="#CFE6F2"/>
+  <g fill="#8E99A6">
+    <ellipse cx="610" cy="95" rx="120" ry="46"/><ellipse cx="700" cy="80" rx="90" ry="42"/><ellipse cx="530" cy="110" rx="70" ry="34"/>
+  </g>
+  <g stroke="#6F8FB0" stroke-width="4" stroke-linecap="round">
+    <line x1="560" y1="160" x2="552" y2="182"/><line x1="610" y1="170" x2="602" y2="192"/><line x1="660" y1="158" x2="652" y2="180"/><line x1="710" y1="168" x2="702" y2="190"/>
+  </g>
+  <ellipse cx="170" cy="70" rx="70" ry="28" fill="#fff"/><ellipse cx="220" cy="62" rx="50" ry="24" fill="#fff"/>
+  <rect y="330" width="900" height="270" fill="#9CCB7E"/>
+  <path d="M0 330 Q450 300 900 330" fill="#9CCB7E"/>
+  <!-- path -->
+  <path d="M380 600 Q430 450 520 330 L580 330 Q520 450 520 600 Z" fill="#E4D3AE"/>
+  <!-- tree -->
+  <rect x="96" y="220" width="30" height="150" fill="#7A5A3A"/>
+  <circle cx="111" cy="200" r="80" fill="#5E9E54"/><circle cx="60" cy="230" r="46" fill="#5E9E54"/><circle cx="165" cy="235" r="46" fill="#5E9E54"/>
+  <!-- bench with a man reading -->
+  <g>
+    <rect x="200" y="395" width="170" height="14" rx="3" fill="#A0703F"/>
+    <rect x="200" y="365" width="170" height="10" rx="3" fill="#A0703F"/>
+    <rect x="212" y="409" width="10" height="40" fill="#5B4632"/><rect x="348" y="409" width="10" height="40" fill="#5B4632"/>
+    <circle cx="300" cy="320" r="22" fill="#F1C9A5"/>
+    <path d="M278 312 Q300 288 322 312 Z" fill="#3A2E25"/>
+    <rect x="280" y="342" width="40" height="55" rx="10" fill="#3F6FA8"/>
+    <rect x="285" y="395" width="14" height="50" fill="#33363B"/><rect x="303" y="395" width="14" height="50" fill="#33363B"/>
+    <rect x="282" y="352" width="42" height="28" rx="2" fill="#fff" stroke="#999" stroke-width="2"/>
+    <line x1="303" y1="352" x2="303" y2="380" stroke="#999" stroke-width="2"/>
+  </g>
+  <!-- girl throwing a ball -->
+  <g>
+    <circle cx="640" cy="360" r="20" fill="#F1C9A5"/>
+    <path d="M618 356 Q640 328 662 356 L662 372 L654 360 L626 360 L618 372 Z" fill="#5A3B28"/>
+    <path d="M624 382 L656 382 L668 450 L612 450 Z" fill="#D9573F"/>
+    <line x1="656" y1="392" x2="690" y2="360" stroke="#F1C9A5" stroke-width="8" stroke-linecap="round"/>
+    <line x1="624" y1="392" x2="604" y2="425" stroke="#F1C9A5" stroke-width="8" stroke-linecap="round"/>
+    <rect x="624" y="450" width="10" height="45" fill="#F1C9A5"/><rect x="646" y="450" width="10" height="45" fill="#F1C9A5"/>
+  </g>
+  <circle cx="760" cy="300" r="16" fill="#F2C230" stroke="#C9971A" stroke-width="3"/>
+  <!-- dog running after the ball -->
+  <g>
+    <ellipse cx="760" cy="470" rx="48" ry="22" fill="#C98A4B"/>
+    <circle cx="808" cy="450" r="20" fill="#C98A4B"/>
+    <ellipse cx="820" cy="440" rx="8" ry="14" fill="#8A5A2E"/>
+    <circle cx="815" cy="448" r="3" fill="#222"/>
+    <path d="M712 466 Q692 446 700 438" stroke="#C98A4B" stroke-width="8" fill="none" stroke-linecap="round"/>
+    <g stroke="#8A5A2E" stroke-width="8" stroke-linecap="round"><line x1="730" y1="486" x2="722" y2="512"/><line x1="750" y1="488" x2="756" y2="514"/><line x1="778" y1="488" x2="772" y2="514"/><line x1="796" y1="484" x2="806" y2="508"/></g>
+  </g>
+  <!-- picnic sheet with a lunch box -->
+  <path d="M90 500 L250 480 L300 550 L120 575 Z" fill="#F4F0E8" stroke="#D9573F" stroke-width="4"/>
+  <rect x="160" y="505" width="60" height="34" rx="4" fill="#2F2F2F"/><rect x="164" y="509" width="52" height="12" fill="#E7B84F"/>
+</svg>
