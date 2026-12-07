@@ -98,7 +98,7 @@ export default function ChooseStoryPage() {
         <div className="ng-bar">
           <h1 className="ng-title">Pick a story<span>199 stories, N5 to N1</span></h1>
           <div className="ng-cta">
-            <button className="ng-btn ghost" onClick={() => router.push('/my')}>Today</button>
+            <button className="ng-btn ghost ng-tabnav" onClick={() => router.push('/my')}>Today</button>
             {guest
               ? <a className="ng-btn ghost" href="/auth?next=/my/stories&back=/my/stories">Sign in</a>
               : <button className="ng-btn ghost" onClick={() => router.push('/my/review')}>Review</button>}

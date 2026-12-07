@@ -24,7 +24,7 @@ const FOCUS = [/^\/my\/words\/practice/, /^\/my\/test\//, /^\/my\/drill\//]
 export default function AppTabs() {
   const path = usePathname() || ''
   const [native, setNative] = useState(false)
-  useEffect(() => { setNative(isNativeApp()) }, [])
+  useEffect(() => { const n = isNativeApp(); setNative(n); document.documentElement.classList.toggle('ng-native', n) }, [])
   if (FOCUS.some(r => r.test(path))) return null
 
   return (

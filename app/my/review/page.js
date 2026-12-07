@@ -90,7 +90,7 @@ export default function ReviewPage() {
     <div className="ng"><div className="ng-wrap ng-app" style={{ maxWidth: 680 }}>
       <div className="ng-bar">
         <h1 className="ng-title">Review<span>nothing due</span></h1>
-        <button className="ng-btn ghost" onClick={() => router.push('/my')}>Today</button>
+        <button className="ng-btn ghost ng-tabnav" onClick={() => router.push('/my')}>Today</button>
       </div>
       <div className="ng-panel">
         <p style={{ margin: 0 }}>Nothing is due right now.</p>

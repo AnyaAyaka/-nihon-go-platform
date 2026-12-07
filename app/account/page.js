@@ -50,7 +50,7 @@ export default function AccountPage() {
           <h1 className="ng-title">Account<span>Nihon GO!</span></h1>
           {user && !done && (
             <div className="ng-cta">
-              <a className="ng-btn ghost" href="/my">Back</a>
+              <a className="ng-btn ghost ng-tabnav" href="/my">Back</a>
             </div>
           )}
         </div>
