@@ -6,12 +6,12 @@ import '../../ng-ui.css'
 
 // 生徒へのお知らせメール。まず自分に試しに送り、確認してから全員に送る。
 const KEY = 'app-launch-2026-12'
-const SUBJECT = 'Your free Nihon GO! study app is ready'
+const SUBJECT = 'Your free Nihon GO! World study app is ready'
 const TEXT = `Dear students,
 
-Thank you for studying with Nihon GO!
+Thank you for studying with Nihon GO! London.
 
-We are pleased to let you know that our new study app is now open, and it is free for all Nihon GO! students.
+We are pleased to let you know that our new study app, Nihon GO! World, is now open, and it is free for all Nihon GO! London students.
 
 What you can do:
 

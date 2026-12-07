@@ -24,7 +24,7 @@ function html(text) {
     .replace(/(https?:\/\/[^\s<]+|app\.nihongo-world\.com[^\s<]*)/g, m => `<a href="${m.startsWith('http') ? m : 'https://' + m}" style="color:#e11d48">${m}</a>`)
     .split(/\n{2,}/).map(p => `<p style="margin:0 0 14px">${p.replace(/\n/g, '<br>')}</p>`).join('')
   return `<div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:15px;line-height:1.6;color:#1e293b;max-width:560px">${body}
-<p style="margin:24px 0 0;font-size:12px;color:#94a3b8">You are receiving this because you have a Nihon GO! account. Reply to this email if you would rather not hear from us.</p></div>`
+<p style="margin:24px 0 0;font-size:12px;color:#94a3b8">You are receiving this because you are a Nihon GO! London student. Reply to this email if you would rather not hear from us.</p></div>`
 }
 
 // 送り先：今レッスンを受けている生徒（この30日にレッスンがあった人か、これから予約がある人）、クラスの生徒、無料リストの人
