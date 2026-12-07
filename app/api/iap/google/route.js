@@ -81,12 +81,12 @@ export async function POST(req) {
   return send({ results }, 200)
 }
 
-// 管理者用の確認：Google Play とつながっているか
+// 講師・管理者用の確認：Google Play とつながっているか
 export async function GET(req) {
   const user = await userFrom(req)
   if (!user) return send({ error: 'sign in required' }, 401)
   const { data: p } = await admin.from('profiles').select('role').eq('user_id', user.id).maybeSingle()
-  if (!p || p.role !== 'admin') return send({ error: 'admins only' }, 403)
+  if (!p || !['teacher', 'admin'].includes(p.role)) return send({ error: 'staff only' }, 403)
   if (!playReady()) return send({ ok: false, why: 'not production' }, 200)
   try {
     return send({ ok: true, subscriptions: await listSubscriptionIds() }, 200)
