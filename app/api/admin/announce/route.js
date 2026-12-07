@@ -6,7 +6,7 @@ import { admin, send, userFrom } from '../../pass/_auth'
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
 
-const FROM = 'Nihon GO! World <noreply@nihongo-world.com>'
+const FROM = 'Nihon GO! <info@nihongolondon.com>'
 const REPLY_TO = 'info@nihongolondon.com'
 const OWNERS = ['ayaka911.u@gmail.com']
 
