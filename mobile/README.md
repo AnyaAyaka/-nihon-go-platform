@@ -7,8 +7,10 @@ App Store と Google Play に出すための殻。
 ## 動き方
 
 ・アプリを開くと app.nihongo-world.com/my が出る
-・JLPT 模試パックは、アプリの中では Stripe ではなくアプリ内課金で買う
-・アプリ内で買った記録は RevenueCat から `/api/webhooks/revenuecat` に届いて、サイトで買った時と同じ `jlpt_subscriptions` に入る
+・JLPT 模試パックと Reader Pass は、アプリの中では Stripe ではなく Google Play のアプリ内課金で買う
+・RevenueCat などの外のサービスは使わない。アプリが Play の購入トークンを `/api/iap/google` に送り、サーバーが Google に直接確かめてから、サイトで買った時と同じ `reader_pass` / `jlpt_subscriptions` に入れる
+・Google に確かめるための鍵（サービスアカウントの JSON）は Vercel の `GOOGLE_PLAY_SERVICE_ACCOUNT` に入れる
+・iPhone 版のアプリ内課金はまだ（App Store の確認の仕組みを作るまで「準備中」と出る）
 ・サイトで買った人も、アプリでログインすればそのまま使える
 ・レッスンのチケットと学校向けライセンスは Apple の決まりでアプリ内課金にしなくていい（対面や個人レッスン、法人向けは対象外）
 
@@ -18,7 +20,7 @@ App Store と Google Play に出すための殻。
 2. Apple Developer Program に登録（年 $99）
 3. Google Play Console に登録（一回だけ $25）
 4. Apple の登録が通ったら Small Business Program に申し込む（手数料15%になる）
-5. RevenueCat のアカウントを作って、iOS と Android のアプリを登録
+5. Google Cloud でサービスアカウントを作って JSON の鍵を作り、Play Console の「ユーザーと権限」に招待する（財務データの閲覧、注文と定期購読の管理）
 6. App Store Connect と Google Play で商品を作る。種類は「自動更新しない」もので、ID はこの5つ
    ・jlpt_n5_60d
    ・jlpt_n4_60d
@@ -28,12 +30,8 @@ App Store と Google Play に出すための殻。
    Reader Pass は「自動更新サブスクリプション」で、ID はこの2つ（同じサブスクリプショングループに入れる）
    ・reader_pass_month
    ・reader_pass_year
-7. RevenueCat の Webhook に `https://app.nihongo-world.com/api/webhooks/revenuecat` を登録して、Authorization に好きな長い文字列を入れる
-8. Vercel の環境変数に追加
-   ・`NEXT_PUBLIC_REVENUECAT_IOS_KEY`：RevenueCat の iOS 用キー
-   ・`NEXT_PUBLIC_REVENUECAT_ANDROID_KEY`：RevenueCat の Android 用キー
-   ・`REVENUECAT_WEBHOOK_AUTH`：7で入れた文字列
-   ・`REVENUECAT_ALLOW_SANDBOX`：テスト購入の間だけ `1`。本番前に消す
+7. Vercel の環境変数 `GOOGLE_PLAY_SERVICE_ACCOUNT` に、5の JSON の中身をそのまま入れる
+8. Android のファイル（.aab）は GitHub Actions の「Android AAB」で作る
 
 ## ビルド
 
