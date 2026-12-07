@@ -34,7 +34,7 @@ If you have any questions, please reply to this email.
 We hope it helps you between lessons.
 
 Kind regards,
-Nihon GO! World`
+Nihon GO! London`
 
 export default function Announce() {
   const [token, setToken] = useState(null)
