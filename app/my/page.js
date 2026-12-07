@@ -27,54 +27,65 @@ export default function MyWorkPage() {
 
   useEffect(() => { load(); setNative(isNativeApp()) }, [])
 
+  // サーバー（ロンドン）との往復を減らすため、取れるものは全部いっぺんに取る。
+  // 前回の内容をこの端末に覚えておき、開いた瞬間はそれを出して、裏で新しくする。
+  function apply(d) {
+    setDays(d.days); setDue(d.due); setWordsDue(d.wordsDue); setHistory(d.history)
+    setCatalog(d.catalog); setMocks(d.mocks); setRows(d.rows); setLoading(false)
+  }
+
   async function load() {
-    const { data: { user } } = await supabase.auth.getUser()
+    const { data: { session } } = await supabase.auth.getSession()
+    const user = session?.user
     // ログインしていなくても使える。読むのは無料、テストと復習はアカウントが要る
     if (!user) { setGuest(true); setLoading(false); return }
 
-    // pick up any invitation sent to this address
-    await supabase.from('class_students')
-      .update({ user_id: user.id, status: 'active', joined_at: new Date().toISOString() })
-      .eq('email', (user.email || '').toLowerCase())
-      .is('user_id', null)
+    const KEY = 'ng-today-' + user.id
+    try { const c = JSON.parse(localStorage.getItem(KEY) || 'null'); if (c) apply(c) } catch {}
 
-    const { data: mine } = await supabase
-      .from('class_students')
-      .select('class_id, classes(name, level)')
-      .eq('user_id', user.id)
-      .eq('status', 'active')
-
-    const classIds = (mine || []).map(m => m.class_id)
-    let asg = []
-    if (classIds.length) {
+    const classes = (async () => {
+      // pick up any invitation sent to this address
+      await supabase.from('class_students')
+        .update({ user_id: user.id, status: 'active', joined_at: new Date().toISOString() })
+        .eq('email', (user.email || '').toLowerCase())
+        .is('user_id', null)
+      const { data: mine } = await supabase.from('class_students')
+        .select('class_id, classes(name, level)').eq('user_id', user.id).eq('status', 'active')
+      const classIds = (mine || []).map(m => m.class_id)
+      if (!classIds.length) return { mine: mine || [], asg: [] }
       const { data } = await supabase.from('assignments').select('*')
         .in('class_id', classIds).order('due_on', { nullsFirst: false })
-      asg = data || []
-    }
-    const { data: prog } = await supabase.from('progress').select('*').eq('user_id', user.id)
-    const { data: sd } = await supabase.from('study_days').select('day').eq('user_id', user.id).gte('day', localDay(-120))
-    setDays((sd || []).map(d => d.day))
-    setDue(await dueCount(user.id))
-    const { count: wd } = await supabase.from('vocab_words').select('id', { count: 'exact', head: true })
-      .eq('user_id', user.id).lte('due_on', localDay())
-    setWordsDue(wd || 0)
-    setHistory((prog || []).slice().sort((a, b) =>
-      String(b.completed_at || '').localeCompare(String(a.completed_at || ''))))
+      return { mine: mine || [], asg: data || [] }
+    })()
 
-    const cat = {}
-    for (const s of await (await fetch('/data/stories-catalog.json')).json()) cat[s.id] = s
-    setCatalog(cat)
+    const [{ mine, asg }, { data: prog }, { data: sd }, due, { count: wd }, catList, mockList] = await Promise.all([
+      classes,
+      supabase.from('progress').select('*').eq('user_id', user.id),
+      supabase.from('study_days').select('day').eq('user_id', user.id).gte('day', localDay(-120)),
+      dueCount(user.id),
+      supabase.from('vocab_words').select('id', { count: 'exact', head: true }).eq('user_id', user.id).lte('due_on', localDay()),
+      fetch('/data/stories-catalog.json').then(r => r.json()).catch(() => []),
+      fetch('/data/mocks.json').then(r => r.json()).catch(() => []),
+    ])
 
-    const mk = {}
-    for (const m of await (await fetch('/data/mocks.json')).json().catch(() => [])) mk[m.id] = m
-    setMocks(mk)
-
-    setRows(asg.map(a => ({
+    const catalog = {}
+    for (const s of catList) catalog[s.id] = { id: s.id, title: s.title, en: s.en, lv: s.lv, slug: s.slug }
+    const mocks = {}
+    for (const m of mockList) mocks[m.id] = m
+    const history = (prog || []).slice().sort((a, b) => String(b.completed_at || '').localeCompare(String(a.completed_at || '')))
+    const rows = asg.map(a => ({
       ...a,
-      className: ((mine || []).find(m => m.class_id === a.class_id)?.classes || {}).name,
+      className: (mine.find(m => m.class_id === a.class_id)?.classes || {}).name,
       done: (prog || []).find(p => p.kind === a.kind && p.ref_id === a.ref_id)
-    })))
-    setLoading(false)
+    }))
+    const d = { days: (sd || []).map(x => x.day), due, wordsDue: wd || 0, history, catalog, mocks, rows }
+    apply(d)
+    try {
+      // 端末に覚えておくのは、表示に使う分だけ
+      const used = new Set([...history.slice(0, 8), ...rows].map(x => x.ref_id))
+      const small = { ...d, history: history.slice(0, 8), catalog: Object.fromEntries(Object.entries(catalog).filter(([k]) => used.has(k))) }
+      localStorage.setItem(KEY, JSON.stringify(small))
+    } catch {}
   }
 
   async function markRead(refId) {
