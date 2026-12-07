@@ -1,5 +1,5 @@
 import { admin, send, userFrom } from '../../pass/_auth'
-import { checkSubscription, acknowledgeSubscription, checkProduct, acknowledgeProduct, ACCESS_DAYS } from '../../../../lib/play'
+import { checkSubscription, acknowledgeSubscription, checkProduct, acknowledgeProduct, ACCESS_DAYS, playReady, listSubscriptionIds } from '../../../../lib/play'
 
 // アプリで Google Play の購入が終わったら、ここに購入トークンが届く。
 // Google に直接確かめてから、Reader Pass や JLPT 模試パックを有効にする。
@@ -64,7 +64,7 @@ async function one(p, user) {
 export async function POST(req) {
   const user = await userFrom(req)
   if (!user) return send({ error: 'Please sign in again.' }, 401)
-  if (!process.env.GOOGLE_PLAY_SERVICE_ACCOUNT) return send({ error: 'In-app purchases are not switched on yet.' }, 503)
+  if (!playReady()) return send({ error: 'In-app purchases are not switched on yet.' }, 503)
 
   let body = {}
   try { body = await req.json() } catch (e) { return send({ error: 'bad request' }, 400) }
@@ -79,4 +79,18 @@ export async function POST(req) {
   const okCount = results.filter(r => r.ok).length
   if (!okCount) return send({ error: 'We could not confirm the purchase with Google Play. Please try again in a minute.', results }, 402)
   return send({ results }, 200)
+}
+
+// 管理者用の確認：Google Play とつながっているか
+export async function GET(req) {
+  const user = await userFrom(req)
+  if (!user) return send({ error: 'sign in required' }, 401)
+  const { data: p } = await admin.from('profiles').select('role').eq('user_id', user.id).maybeSingle()
+  if (!p || p.role !== 'admin') return send({ error: 'admins only' }, 403)
+  if (!playReady()) return send({ ok: false, why: 'not production' }, 200)
+  try {
+    return send({ ok: true, subscriptions: await listSubscriptionIds() }, 200)
+  } catch (e) {
+    return send({ ok: false, why: String(e?.message || e).slice(0, 300) }, 200)
+  }
 }
