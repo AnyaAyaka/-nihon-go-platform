@@ -124,14 +124,34 @@ const ext = blob => (blob.type.includes('mp4') ? 'm4a' : blob.type.includes('ogg
 
 /* ---------- 画面の部品 ---------- */
 
+// 話す問題の流れを、いつも上に出しておく。今どこか、次に何が来るかが分かるように
+function Steps({ kind, scenario, phase }) {
+  const list = kind === 'repeat' ? [['listen', 'Listen'], ['wait', 'Get ready'], ['record', 'Repeat']]
+    : kind === 'picture' ? [['listen', 'Listen'], ['view', 'Look'], ['record', 'Speak']]
+      : scenario ? [['read', 'Read and think'], ['record', 'Speak']]
+        : [['listen', 'Listen'], ['think', 'Think'], ['record', 'Speak']]
+  const keys = list.map(x => x[0])
+  const map = { ready: -1, think: scenario ? 0 : keys.indexOf('think'), done: keys.length }
+  const at = phase in map ? map[phase] : keys.indexOf(phase)
+  return (
+    <ol className="oj-steps">
+      {list.map(([k, label], i) => (
+        <li key={k} className={i === at ? 'now' : i < at ? 'past' : ''}>
+          <span>{i + 1}</span>{label}
+        </li>
+      ))}
+    </ol>
+  )
+}
+
 function Phase({ kind, label, left, ratio }) {
   return (
     <>
-      <div className="oj-phase">
+      <div className={'oj-phase' + (kind === 'record' ? ' rec' : '')}>
         {kind === 'record' && <span className="oj-dot" />}
         {kind === 'listen' && <span className="oj-ear" />}
-        {left != null && <span className="oj-count">{left}</span>}
         <span className="oj-phase-label">{label}</span>
+        {left != null && <span className="oj-count">{left}</span>}
       </div>
       {ratio != null && <div className="oj-meter"><i style={{ width: `${Math.round(ratio * 100)}%` }} /></div>}
     </>
@@ -201,17 +221,18 @@ function SpeakItem({ item, kind, heading, stream, onDone }) {
   const label = {
     ready: 'Get ready',
     listen: 'Listen',
-    view: 'Look at the picture',
-    think: item.scenario ? 'Read the situation and think' : 'Think',
+    view: 'Look at the picture. Recording starts in',
+    think: item.scenario ? 'Read and think. Recording starts in' : 'Think. Recording starts in',
     read: 'Read the situation',
-    wait: 'Wait',
-    record: kind === 'repeat' ? 'Repeat the sentence now' : 'Speak now',
+    wait: 'Get ready. Recording starts in',
+    record: kind === 'repeat' ? 'Recording. Repeat the sentence' : 'Recording. Speak now',
     done: 'Saved'
   }[phase]
 
   return (
     <div className="oj-card">
       <h2>{heading}</h2>
+      <Steps kind={kind} scenario={!!item.scenario} phase={phase} />
       {item.scenario && <div className="oj-scenario">{item.scenario}</div>}
       {kind === 'picture' && phase !== 'ready' && phase !== 'listen' && (
         <>
@@ -722,7 +743,7 @@ export default function OjlcTest({ mode = 'test' }) {
         <div className="oj-bar-in">
           <span><b>OJLC</b><span className="oj-tag">{isPractice ? 'PRACTICE' : 'PROTOTYPE'}</span></span>
           <span>
-            {step.part ? `${step.part} ${step.n}` : ''}
+            {step.part ? (step.n ? `${step.part} ${step.n}` : step.part) : ''}
             {time != null && <span className={'oj-timer' + (time <= 10 ? ' low' : '')}>{'  '}{Math.floor(time / 60)}:{String(time % 60).padStart(2, '0')}</span>}
           </span>
         </div>
