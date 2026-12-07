@@ -27,9 +27,9 @@ function html(text) {
 <p style="margin:24px 0 0;font-size:12px;color:#94a3b8">You are receiving this because you have a Nihon GO! account. Reply to this email if you would rather not hear from us.</p></div>`
 }
 
-// 送り先：今レッスンを受けている生徒（この120日に予約がある人）、クラスの生徒、無料リストの人
+// 送り先：今レッスンを受けている生徒（この30日にレッスンがあった人か、これから予約がある人）、クラスの生徒、無料リストの人
 async function recipients(key) {
-  const since = new Date(Date.now() - 120 * 864e5).toISOString()
+  const since = new Date(Date.now() - 30 * 864e5).toISOString()
   const [{ data: books }, { data: cls }, { data: free }, { data: done }] = await Promise.all([
     admin.from('bookings').select('student_id').eq('status', 'confirmed').gte('end_time', since),
     admin.from('class_students').select('user_id, email').eq('status', 'active'),
