@@ -9,7 +9,7 @@ const A = id => `/ojlc/audio/${id}.mp3`
 export const PRACTICE = { id: 'S00', audio: A('S00'), text: 'こんにちは。', recordSec: 5 }
 
 // 繰り返す文。聞いたあと gapSec 秒あけてから録音を始める（音のまま返すのを防ぐため）
-export const REPEAT_GAP_SEC = 2
+export const REPEAT_GAP_SEC = 3
 
 export const REPEAT = [
   { id: 'S01', audio: A('S01'), level: '初級', text: '昨日は雨だったので、どこにも行かないで、家で本を読みました。', recordSec: 9 },

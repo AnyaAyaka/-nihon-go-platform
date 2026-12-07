@@ -8,19 +8,34 @@ export const TRY = {
   repeat: {
     kind: 'repeat',
     title: 'Repeat the sentence',
-    how: 'You will hear one sentence once. Wait for the beep, then say the same sentence.',
+    how: [
+      'You hear one Japanese sentence. It plays once.',
+      'You have 3 seconds to get ready. Press "Start recording now" when you are ready. If you do not press it, recording starts by itself.',
+      'When recording starts, you hear a beep and the box turns red. Say the same sentence.',
+      'Press "I have finished" when you finish. If you do not, the next question starts when the time runs out.'
+    ],
     item: { id: 'P01', audio: A('P01'), text: '毎朝、駅の近くのカフェでコーヒーを飲みます。', recordSec: 9 }
   },
   ask: {
     kind: 'ask',
     title: 'Answer the question',
-    how: 'You will hear a question once. You have 5 seconds to think. After the beep, answer in Japanese. Speak as much as you can.',
+    how: [
+      'You hear a question in Japanese. It plays once.',
+      'You have 5 seconds to think. Press "Start recording now" when you are ready. If you do not press it, recording starts by itself.',
+      'When recording starts, you hear a beep and the box turns red. Answer in Japanese. Say as much as you can.',
+      'Press "I have finished" when you finish.'
+    ],
     item: { id: 'P02', audio: A('P02'), text: '好きな食べ物は何ですか。どうしてですか。', thinkSec: 5, recordSec: 20 }
   },
   scenario: {
     kind: 'ask',
     title: 'Speak in a situation',
-    how: 'Read the situation in English. Then speak in Japanese, as if you are really there. Choose polite or casual Japanese to fit the person.',
+    how: [
+      'You read a situation in English. There is no audio.',
+      'You have 10 seconds to think. Press "Start recording now" when you are ready.',
+      'After the beep, speak in Japanese as if you are really there. Use polite or casual Japanese to fit the person.',
+      'Press "I have finished" when you finish.'
+    ],
     item: {
       id: 'P03', thinkSec: 10, recordSec: 30,
       scenario: 'You are in a shop. You want to buy a bag, but you want a smaller one. Ask the shop assistant.'
@@ -29,7 +44,12 @@ export const TRY = {
   picture: {
     kind: 'picture',
     title: 'Describe the picture',
-    how: 'You will hear the question, then see a picture for 10 seconds. After the beep, say what is happening and what may happen next.',
+    how: [
+      'You hear a question in Japanese. Then you see a picture.',
+      'You have 10 seconds to look. Press "Start recording now" when you are ready.',
+      'After the beep, say what is happening in the picture and what may happen next.',
+      'Press "I have finished" when you finish.'
+    ],
     item: {
       id: 'P04', audio: A('S11'), image: '/ojlc/park.svg', viewSec: 10, recordSec: 40,
       text: 'この絵で何が起きていますか。このあと、どうなると思いますか。',
@@ -38,7 +58,11 @@ export const TRY = {
   },
   listening: {
     title: 'Listening',
-    how: 'The audio plays once. You can read the question and the choices while you listen. Choose an answer, then press Next.',
+    how: [
+      'The audio plays by itself, once.',
+      'You can read the question and the choices while you listen.',
+      'Choose an answer, then press Next.'
+    ],
     item: {
       id: 'PL1', skill: 'listening', audio: A('PL1'), answerSeconds: 20,
       question: '市役所は　どこに　ありますか。',
@@ -53,7 +77,11 @@ export const TRY = {
   },
   reading: {
     title: 'Reading',
-    how: 'Read the text and choose the answer. Each question has a time limit. The time left is shown at the top.',
+    how: [
+      'Read the text and the question.',
+      'Choose an answer, then press Next.',
+      'Each question has a time limit. The time left is shown at the top.'
+    ],
     item: {
       id: 'PR1', skill: 'reading', seconds: 60,
       passage: '（お店の　入り口に）\n\nきょうは　ごご　3時に　お店を　しめます。\nあしたは　いつもと　おなじ　10時から　あいています。',
