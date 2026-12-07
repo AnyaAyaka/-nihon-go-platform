@@ -5,6 +5,7 @@ import { supabase } from '../../../../lib/supabase'
 import { addToReview } from '../../../../lib/review'
 import { useRouter, useParams } from 'next/navigation'
 import '../../../ng-ui.css'
+import { markStudy } from '../../../../lib/study'
 
 function ruby(s) {
   return (s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
@@ -54,6 +55,7 @@ export default function GrammarDrillPage() {
 
   async function finish() {
     const { data: { user } } = await supabase.auth.getUser()
+    markStudy()
     await supabase.from('progress').upsert({
       user_id: user.id,
       kind: 'grammar_drill',

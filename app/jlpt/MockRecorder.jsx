@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
+import { markStudy } from '../../lib/study'
 
 /* 模試のページは中身が素のHTMLなので、点数が出る要素を見張って、
    出た瞬間に progress に記録する。ページ本体には手を入れない。 */
@@ -22,6 +23,7 @@ export default function MockRecorder({ level = 'N3', mockNum, section }) {
     async function save(score, max) {
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) { if (!stop) setState('guest'); return }
+      markStudy()
       const { error } = await supabase.from('progress').upsert({
         user_id: user.id,
         kind: 'mock',

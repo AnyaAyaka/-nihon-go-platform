@@ -5,7 +5,9 @@ import { supabase } from '../../../../lib/supabase'
 import { GAP, localDay, same } from '../../../../lib/vocab'
 import { useRouter } from 'next/navigation'
 import KanjiStrokes from '../../../components/KanjiStrokes'
+import { speak } from '../../../../lib/speak'
 import '../../../ng-ui.css'
+import { markStudy } from '../../../../lib/study'
 
 // 単語のクイズ。1語につき1問。覚えてくるほど問題が難しくなる：
 //   箱0 → 単語を見て意味を選ぶ
@@ -20,11 +22,15 @@ function build(w, all) {
   // 漢字に読みが付いている語は、「読みを選ぶ」の段が1つ増える
   const kanji = /[\u4e00-\u9fff]/.test(w.term) && !!w.reading
   const readings = [...new Set(others.map(x => x.reading).filter(r => r && r !== w.reading))]
-  const steps = kanji && readings.length ? ['meaning', 'reading', 'word', 'write'] : ['meaning', 'word', 'write']
+  const steps = kanji && readings.length ? ['meaning', 'listen', 'reading', 'word', 'write'] : ['meaning', 'listen', 'word', 'write']
   const kind = all.length < 2 ? 'write' : steps[Math.min(w.box, steps.length - 1)]
   if (kind === 'reading') {
     const o = sh([w.reading, ...readings.slice(0, 3)])
     return { w, kind, label: 'How do you read this?', q: w.term, o, a: w.reading }
+  }
+  if (kind === 'listen') {
+    const o = sh([w.meaning, ...[...new Set(others.map(x => x.meaning))].filter(m => m !== w.meaning).slice(0, 3)])
+    return { w, kind, label: 'Listen. What does it mean?', q: '', o, a: w.meaning }
   }
   if (kind === 'meaning') {
     const o = sh([w.meaning, ...[...new Set(others.map(x => x.meaning))].filter(m => m !== w.meaning).slice(0, 3)])
@@ -52,6 +58,8 @@ export default function PracticePage() {
 
   useEffect(() => { load() }, [])
   useEffect(() => { if (input.current) input.current.focus() }, [at])
+  // 聞き取りの問題は、出たらすぐに読み上げる
+  useEffect(() => { const c = qs[at]; if (c && c.kind === 'listen') setTimeout(() => speak(c.w.reading || c.w.term), 250) }, [at, qs.length])
 
   async function load() {
     const { data: { session } } = await supabase.auth.getSession()
@@ -82,6 +90,7 @@ export default function PracticePage() {
     if (extra && right) return   // 前倒しの練習で正解しても、次の予定は早めない
 
     const box = right ? Math.min(q.w.box + 1, GAP.length - 1) : 0
+    markStudy()
     await supabase.from('vocab_words').update({
       box,
       due_on: right ? localDay(GAP[box]) : localDay(1),
@@ -135,7 +144,21 @@ export default function PracticePage() {
 
         <div className="ng-panel">
           <div className="ng-tag">{q.label}{q.again ? ' · once more' : ''}</div>
-          <p style={{ fontWeight: 600, color: 'var(--ink)', fontSize: q.kind === 'meaning' || q.kind === 'reading' ? '2.2rem' : '1.4rem', lineHeight: 1.3, margin: '14px 0 4px' }}>{q.q}</p>
+          {q.kind === 'listen' ? (
+            <button className="ng-say big" onClick={() => speak(q.w.reading || q.w.term)} aria-label="Play the word again">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" /><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" /></svg>
+              Play again
+            </button>
+          ) : (
+            <p style={{ fontWeight: 600, color: 'var(--ink)', fontSize: q.kind === 'meaning' || q.kind === 'reading' ? '2.2rem' : '1.4rem', lineHeight: 1.3, margin: '14px 0 4px' }}>
+              {q.q}
+              {q.kind === 'meaning' && (
+                <button className="ng-say" onClick={() => speak(q.w.reading || q.w.term)} aria-label="Listen">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" /><path d="M15.5 8.5a5 5 0 0 1 0 7" /></svg>
+                </button>
+              )}
+            </p>
+          )}
           {q.sub && <p className="hint" style={{ margin: '0 0 12px' }}>{q.sub}</p>}
 
           {q.kind !== 'write' ? q.o.map(o => {
@@ -169,6 +192,9 @@ export default function PracticePage() {
                 border: '1px solid ' + (picked.right ? '#bbf7d0' : '#fecdd3') }}>
                 <strong style={{ color: picked.right ? '#15803d' : 'var(--shu)' }}>{picked.right ? '○ ' : '✕ '}</strong>
                 <span style={{ fontFamily: 'var(--read)' }}>{q.w.term}</span>
+                <button className="ng-say" onClick={() => speak(q.w.reading || q.w.term)} aria-label="Listen">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" /><path d="M15.5 8.5a5 5 0 0 1 0 7" /></svg>
+                </button>
                 {q.w.reading ? `（${q.w.reading}）` : ''}　{q.w.meaning}
                 {!picked.right && !q.again ? <span className="hint">　You will see it again at the end.</span> : null}
               </p>

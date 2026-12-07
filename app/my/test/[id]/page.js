@@ -5,6 +5,7 @@ import { supabase } from '../../../../lib/supabase'
 import { addToReview } from '../../../../lib/review'
 import { useRouter, useParams } from 'next/navigation'
 import '../../../ng-ui.css'
+import { markStudy } from '../../../../lib/study'
 
 const LABEL = { kanji: 'Kanji reading', hyoki: 'Spelling', bunmyaku: 'Vocabulary in context', youhou: 'Vocabulary in use', grammar: 'Grammar' }
 
@@ -74,6 +75,7 @@ export default function StoryTestPage() {
       } : null))
       .filter(Boolean)
 
+    markStudy()
     await supabase.from('progress').upsert({
       user_id: user.id,
       kind: 'story_test',
