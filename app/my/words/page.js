@@ -169,22 +169,15 @@ export default function WordsPage() {
       <div className="ng-wrap ng-app" style={{ maxWidth: 720 }}>
         <div className="ng-bar">
           <h1 className="ng-title">Words<span>{words.length} in your list</span></h1>
-          <button className="ng-btn ghost" onClick={() => router.push('/my')}>Today</button>
+          <button className="ng-btn ghost ng-tabnav" onClick={() => router.push('/my')}>Today</button>
         </div>
 
         {words.length > 0 && (
-          <div className="ng-panel" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
-            <div>
-              <h2 style={{ fontSize: '1.3rem' }}>
-                {due ? `${due} ${due === 1 ? 'word' : 'words'} to practise` : 'All caught up'}
-              </h2>
-              <p className="hint" style={{ margin: 0 }}>
-                {due ? 'A short quiz. It takes a few minutes.' : 'Nothing is due today. You can still do some extra practice.'}
-              </p>
-            </div>
-            <button className="ng-btn" style={{ fontSize: '1.05rem', padding: '14px 32px' }} onClick={() => router.push('/my/words/practice')}>
-              Start practice
-            </button>
+          <div className="ng-feature">
+            <small>{due ? 'Due today' : 'Extra practice'}</small>
+            <b>{due ? `${due} ${due === 1 ? 'word' : 'words'} to practise` : 'All caught up'}</b>
+            <p>{due ? 'A short quiz. It takes a few minutes.' : 'Nothing is due today. You can still practise.'}</p>
+            <button className="ng-btn" onClick={() => router.push('/my/words/practice')}>Start practice</button>
           </div>
         )}
 
