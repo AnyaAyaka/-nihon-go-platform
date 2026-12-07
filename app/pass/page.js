@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { supabase } from '../../lib/supabase'
-import { isNativeApp } from '../../lib/native'
+import { isNativeApp, nativePlatform } from '../../lib/native'
 import '../ng-ui.css'
 
 // Reader Pass の購入と管理。読むのは無料、練習とテストは Pass。
@@ -147,6 +147,11 @@ export default function PassPage() {
               <a className="ng-btn" href="/my/stories">Pick a story</a>
               <button className="ng-btn ghost" onClick={manage} disabled={busy === 'portal'}>Manage or cancel</button>
             </div>
+          </div>
+        ) : native && nativePlatform() === 'ios' ? (
+          <div className="ng-panel">
+            <h2>Get the Reader Pass</h2>
+            <p className="hint" style={{ margin: '6px 0 0' }}>The Reader Pass is coming to the iPhone app soon.</p>
           </div>
         ) : native ? (
           <>
