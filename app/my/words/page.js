@@ -58,7 +58,7 @@ export default function WordsPage() {
     if (j.added) parts.push(`Added ${j.added} ${j.added === 1 ? 'word' : 'words'}.`)
     if (j.already) parts.push(`${j.already} ${j.already === 1 ? 'was' : 'were'} already in your list.`)
     if (j.over) parts.push(`${j.over} not added: your ${j.limit} free words are used up.`)
-    setMsg({ text: parts.join(' '), err: !!j.over && !j.added, pass: !!j.over })
+    setMsg({ text: parts.join(' '), err: !!j.over && !j.added, pass: !!j.over, added: j.added || 0 })
     await load()
     return true
   }
@@ -169,17 +169,22 @@ export default function WordsPage() {
       <div className="ng-wrap ng-app" style={{ maxWidth: 720 }}>
         <div className="ng-bar">
           <h1 className="ng-title">Words<span>{words.length} in your list</span></h1>
-          <div className="ng-cta">
-            <button className="ng-btn" disabled={!words.length} onClick={() => router.push('/my/words/practice')}>
-              {due ? `Practise ${due}` : 'Practise'}
-            </button>
-            <button className="ng-btn ghost" onClick={() => router.push('/my')}>Today</button>
-          </div>
+          <button className="ng-btn ghost" onClick={() => router.push('/my')}>Today</button>
         </div>
 
-        {due > 0 && (
-          <div className="ng-msg" style={{ marginBottom: 18 }}>
-            {due} {due === 1 ? 'word is' : 'words are'} ready to practise. It takes a few minutes.
+        {words.length > 0 && (
+          <div className="ng-panel" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
+            <div>
+              <h2 style={{ fontSize: '1.3rem' }}>
+                {due ? `${due} ${due === 1 ? 'word' : 'words'} to practise` : 'All caught up'}
+              </h2>
+              <p className="hint" style={{ margin: 0 }}>
+                {due ? 'A short quiz. It takes a few minutes.' : 'Nothing is due today. You can still do some extra practice.'}
+              </p>
+            </div>
+            <button className="ng-btn" style={{ fontSize: '1.05rem', padding: '14px 32px' }} onClick={() => router.push('/my/words/practice')}>
+              Start practice
+            </button>
           </div>
         )}
 
@@ -214,7 +219,7 @@ export default function WordsPage() {
                     {ai === 'fill' ? 'Looking up…' : 'Fill in reading and meaning'}
                   </button>
                 )}
-                <label className="ng-btn ghost" style={{ cursor: 'pointer', position: 'relative', overflow: 'hidden' }}>
+                <label className="ng-btn ghost" style={{ cursor: 'pointer', position: 'relative', overflow: 'hidden', background: 'transparent', color: 'var(--ink)' }}>
                   {ai === 'photo' ? 'Reading the photo…' : 'From a photo'}
                   <input type="file" accept="image/*" onChange={photo} disabled={!!ai}
                     style={{ position: 'absolute', width: 1, height: 1, opacity: 0 }} />
@@ -263,6 +268,11 @@ export default function WordsPage() {
           {msg && (
             <div className={'ng-msg' + (msg.err ? ' ng-err' : '')} style={{ marginTop: 12 }}>
               {msg.text}{msg.pass && <> <a href="/pass">See the Reader Pass</a></>}
+              {msg.added > 0 && (
+                <div style={{ marginTop: 10 }}>
+                  <button type="button" className="ng-btn" onClick={() => router.push('/my/words/practice')}>Practise them now</button>
+                </div>
+              )}
             </div>
           )}
         </form>
