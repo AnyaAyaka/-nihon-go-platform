@@ -49,3 +49,14 @@
 .oj-rec { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .oj-rec audio { height: 34px; max-width: 100%; }
 @media (max-width: 560px) { .oj-card { padding: 22px 16px; } .oj-opts.pic { grid-template-columns: 1fr 1fr; } .oj-count { font-size: 2.1rem; } }
+
+/* 話す問題の流れ（1 Listen → 2 Get ready → 3 Repeat） */
+.oj-steps { list-style: none; display: flex; gap: 8px; padding: 0; margin: 4px 0 12px; flex-wrap: wrap; }
+.oj-steps li { display: flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid #D8D2C2; border-radius: 999px; color: #8A8474; font-size: .95rem; }
+.oj-steps li span { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #EEE9DC; font-size: .8rem; font-weight: 700; }
+.oj-steps li.past { color: #B6AF9D; }
+.oj-steps li.now { color: #1F1B16; border-color: #1F1B16; font-weight: 700; }
+.oj-steps li.now span { background: #1F1B16; color: #fff; }
+/* 録音中ははっきり分かるように */
+.oj-phase.rec { background: #FCEBE8; border-radius: 10px; padding: 0 16px; }
+.oj-phase.rec .oj-phase-label { color: #B3261E; }
