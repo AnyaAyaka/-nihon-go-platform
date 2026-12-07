@@ -1,6 +1,7 @@
 # Google Play に上げる Android のファイル（.aab）を作る。
 # Actions のページで「Run workflow」を押すか、このファイルの枝に push すると動く。
 # できたファイルは、実行結果のページの下の「Artifacts」からダウンロードする。
+# 鍵はリポジトリの Secrets（ANDROID_KEYSTORE_BASE64 と ANDROID_KEYSTORE_PASSWORD）にある。
 name: Android AAB
 
 on:
