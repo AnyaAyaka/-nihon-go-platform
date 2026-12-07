@@ -8,6 +8,7 @@ import { useRouter } from 'next/navigation'
 import { isNativeApp } from '../../lib/native'
 import Reminder from './Reminder'
 import '../ng-ui.css'
+import { markStudy, streakFrom } from '../../lib/study'
 
 const STORIES_BASE = 'https://nihongo-world.com/materials/stories'
 
@@ -22,6 +23,7 @@ export default function MyWorkPage() {
   const [history, setHistory] = useState([])
   const [native, setNative] = useState(false)
   const [guest, setGuest] = useState(false)
+  const [days, setDays] = useState([])
 
   useEffect(() => { load(); setNative(isNativeApp()) }, [])
 
@@ -50,6 +52,8 @@ export default function MyWorkPage() {
       asg = data || []
     }
     const { data: prog } = await supabase.from('progress').select('*').eq('user_id', user.id)
+    const { data: sd } = await supabase.from('study_days').select('day').eq('user_id', user.id).gte('day', localDay(-120))
+    setDays((sd || []).map(d => d.day))
     setDue(await dueCount(user.id))
     const { count: wd } = await supabase.from('vocab_words').select('id', { count: 'exact', head: true })
       .eq('user_id', user.id).lte('due_on', localDay())
@@ -75,6 +79,7 @@ export default function MyWorkPage() {
 
   async function markRead(refId) {
     const { data: { user } } = await supabase.auth.getUser()
+    markStudy()
     await supabase.from('progress').upsert({
       user_id: user.id, kind: 'story', ref_id: refId, completed_at: new Date().toISOString()
     }, { onConflict: 'user_id,kind,ref_id' })
@@ -85,6 +90,15 @@ export default function MyWorkPage() {
   const hello = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'
   const todo = rows.filter(r => !r.done)
   const go = href => router.push(href)
+  const streak = streakFrom(days)
+  const studiedToday = days.includes(localDay())
+  const week = (() => {
+    const now = new Date(); const dow = (now.getDay() + 6) % 7   // 月曜はじまり
+    return [0, 1, 2, 3, 4, 5, 6].map(i => {
+      const day = localDay(i - dow)
+      return { day, label: ['M', 'T', 'W', 'T', 'F', 'S', 'S'][i], on: days.includes(day), today: i === dow }
+    })
+  })()
 
   // 次にやることを1つだけ大きく出す
   const next = due > 0 ? { label: `Review ${due} ${due === 1 ? 'item' : 'items'}`, sub: 'Things you got wrong, back for another go.', href: '/my/review' }
@@ -142,6 +156,17 @@ export default function MyWorkPage() {
       .td-row .r{font-size:13px;font-weight:700;color:var(--muted);white-space:nowrap}
       .td-row .r.ok{color:#15803d}
       .td-row > svg{color:#cbd5e1;width:18px;height:18px}
+      .td-stat.fire strong{color:#ea580c}
+      .td-week{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 14px 12px;margin:-8px 0 8px}
+      .td-week-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:10px}
+      .td-week-h b{font-size:15px;color:var(--ink)}.td-week-h span{font-size:12px;color:var(--muted);text-align:right}
+      .td-week-row{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+      .td-day{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--muted);font-weight:700}
+      .td-day i{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:#f1f5f9;border:2px solid transparent}
+      .td-day.today i{border-color:#fda4af}
+      .td-day.on i{background:linear-gradient(135deg,#fb7185,#f472b6);color:#fff}
+      .td-day.on i svg{width:16px;height:16px;stroke:#fff;stroke-width:2.6}
+      .td-day.today span{color:#e11d48}
       .c1{background:#ffe4e6;color:#e11d48}.c2{background:#e0f2fe;color:#0369a1}.c3{background:#fef3c7;color:#b45309}.c4{background:#ede9fe;color:#6d28d9}
     `}</style>
   )
@@ -210,7 +235,19 @@ export default function MyWorkPage() {
         <div className="td-stats">
           <button className={'td-stat' + (due ? ' hot' : '')} onClick={() => go('/my/review')}><strong>{due}</strong><span>to review</span></button>
           <button className={'td-stat' + (wordsDue ? ' hot' : '')} onClick={() => go('/my/words')}><strong>{wordsDue}</strong><span>words due</span></button>
-          <button className="td-stat" onClick={() => document.getElementById('recent')?.scrollIntoView({ behavior: 'smooth' })}><strong>{history.length}</strong><span>done so far</span></button>
+          <button className={'td-stat' + (streak ? ' fire' : '')} onClick={() => document.getElementById('week')?.scrollIntoView({ behavior: 'smooth' })}><strong>{streak}</strong><span>{streak === 1 ? 'day in a row' : 'days in a row'}</span></button>
+        </div>
+
+        <div className="td-week" id="week">
+          <div className="td-week-h"><b>This week</b><span>{studiedToday ? 'Done for today' : streak ? 'Study today to keep your streak' : 'Do one thing today to start a streak'}</span></div>
+          <div className="td-week-row">
+            {week.map(d => (
+              <div key={d.day} className={'td-day' + (d.on ? ' on' : '') + (d.today ? ' today' : '')}>
+                <i>{d.on ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4 8-9" /></svg> : null}</i>
+                <span>{d.label}</span>
+              </div>
+            ))}
+          </div>
         </div>
 
         {rows.length > 0 && (

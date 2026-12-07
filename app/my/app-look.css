@@ -21,3 +21,9 @@
 @media (max-width: 760px) { .ng-tabnav { display: none !important; } }
 html.ng-native .ng-tabnav { display: none !important; }
 .ng-shell .ng-btn.ghost { border: 1px solid #cbd5e1; background: #fff; color: var(--ink); box-shadow: none; }
+.ng-say { display: inline-grid; place-items: center; vertical-align: middle; width: 34px; height: 34px; margin: 0 4px 0 8px; padding: 0;
+  border: 1px solid #e2e8f0; border-radius: 999px; background: #fff; color: #e11d48; cursor: pointer; }
+.ng-say svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.ng-say.big { display: flex; gap: 10px; width: auto; height: 64px; padding: 0 22px; margin: 16px 0 8px; font: 700 16px/1 inherit; color: #fff;
+  background: linear-gradient(135deg,#fb7185,#f472b6); border: 0; box-shadow: 0 8px 20px -8px rgba(244,63,94,.6); }
+.ng-say.big svg { width: 26px; height: 26px; }

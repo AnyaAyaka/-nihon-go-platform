@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { supabase } from '../../../lib/supabase'
 import { useRouter } from 'next/navigation'
 import '../../ng-ui.css'
+import { markStudy } from '../../../lib/study'
 
 // 箱が上がるほど、次に出るまでの間隔が長くなる
 const GAP = [1, 3, 7, 21, 60, 150]
@@ -73,6 +74,7 @@ export default function ReviewPage() {
       await supabase.from('review_items').delete().eq('id', row.id)
       return
     }
+    markStudy()
     await supabase.from('review_items').update({
       box,
       due_on: right ? plus(GAP[box]) : plus(1),   // まちがえたものは明日もう一度
