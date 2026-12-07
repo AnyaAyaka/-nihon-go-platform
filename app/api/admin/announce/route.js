@@ -6,7 +6,7 @@ import { admin, send, userFrom } from '../../pass/_auth'
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
 
-const FROM = 'Nihon GO! London <info@nihongolondon.com>'
+const FROM = 'Nihon GO! London <noreply@nihongo-world.com>'  // nihongolondon.com を Resend に登録したら info@nihongolondon.com に戻す
 const REPLY_TO = 'info@nihongolondon.com'
 const OWNERS = ['ayaka911.u@gmail.com']
 
