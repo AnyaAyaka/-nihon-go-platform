@@ -81,7 +81,7 @@ export default function Announce() {
         <div className="ng-panel">
           <h2>送り先</h2>
           <p className="hint" style={{ margin: '4px 0 8px' }}>
-            無料リストの {info.total} 人のうち、まだ送っていない人：<b>{info.waiting} 人</b>。一度送った人には二度送りません。
+            今レッスンを受けている生徒と無料リストの人、{info.total} 人のうち、まだ送っていない人：<b>{info.waiting} 人</b>。一度送った人には二度送りません。
           </p>
           <button className="ng-mini" onClick={() => setShow(s => !s)}>{show ? '閉じる' : '一覧を見る'}</button>
           {show && <div style={{ marginTop: 8, fontSize: 13, color: 'var(--ink-2)', columns: '2 220px' }}>{info.emails.map(e => <div key={e}>{e}</div>)}</div>}

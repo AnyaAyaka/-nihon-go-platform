@@ -2,7 +2,7 @@ import { Resend } from 'resend'
 import { admin, send, userFrom } from '../../pass/_auth'
 
 // 生徒へのお知らせメール。送れるのは管理者だけ。
-// 送り先は free_access のリスト。一度送った人には同じお知らせを二度送らない。
+// 送り先は今レッスンを受けている生徒と無料リストの人。一度送った人には同じお知らせを二度送らない。
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
 
@@ -27,11 +27,21 @@ function html(text) {
 <p style="margin:24px 0 0;font-size:12px;color:#94a3b8">You are receiving this because you have a Nihon GO! account. Reply to this email if you would rather not hear from us.</p></div>`
 }
 
+// 送り先：今レッスンを受けている生徒（この120日に予約がある人）、クラスの生徒、無料リストの人
 async function recipients(key) {
-  const { data: all } = await admin.from('free_access').select('email').order('email')
-  const { data: done } = await admin.from('announcement_sends').select('email').eq('announcement', key)
+  const since = new Date(Date.now() - 120 * 864e5).toISOString()
+  const [{ data: books }, { data: cls }, { data: free }, { data: done }] = await Promise.all([
+    admin.from('bookings').select('student_id').eq('status', 'confirmed').gte('end_time', since),
+    admin.from('class_students').select('user_id, email').eq('status', 'active'),
+    admin.from('free_access').select('email'),
+    admin.from('announcement_sends').select('email').eq('announcement', key),
+  ])
+  const ids = [...new Set([...(books || []).map(b => b.student_id), ...(cls || []).map(c => c.user_id)].filter(Boolean))]
+  const { data: profs } = ids.length ? await admin.from('profiles').select('email').in('user_id', ids) : { data: [] }
+  const all = [...new Set([...(profs || []), ...(cls || []), ...(free || [])]
+    .map(r => (r.email || '').toLowerCase().trim()).filter(e => e.includes('@')))].sort()
   const sent = new Set((done || []).map(d => d.email))
-  return { all: (all || []).map(a => a.email), todo: (all || []).map(a => a.email).filter(e => !sent.has(e)) }
+  return { all, todo: all.filter(e => !sent.has(e)) }
 }
 
 // 送り先の確認
