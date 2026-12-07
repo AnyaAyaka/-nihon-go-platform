@@ -82,3 +82,25 @@ export async function POST(req) {
   }
   return send({ students: students.length, words: words.length, sent, missing }, 200)
 }
+
+// 講師が出した単語の、生徒ごとの覚え具合。管理者は全員分を見られる。
+export async function GET(req) {
+  const user = await userFrom(req)
+  if (!user) return send({ error: 'sign in required' }, 401)
+  if (!await isTeacher(user.id)) return send({ error: 'teachers only' }, 403)
+  const { data: me } = await admin.from('profiles').select('role').eq('user_id', user.id).maybeSingle()
+  let q = admin.from('vocab_words').select('user_id, term, reading, meaning, box, due_on, wrong_count, last_seen, created_at, set_by')
+    .eq('source', 'teacher').order('created_at', { ascending: false }).limit(3000)
+  if (me?.role !== 'admin') q = q.eq('set_by', user.id)
+  const { data: rows } = await q
+  const ids = [...new Set((rows || []).map(r => r.user_id))]
+  const { data: profs } = ids.length ? await admin.from('profiles').select('user_id, email, full_name').in('user_id', ids) : { data: [] }
+  const byId = Object.fromEntries((profs || []).map(p => [p.user_id, p]))
+  const students = {}
+  for (const r of rows || []) {
+    const s = students[r.user_id] ||= { email: byId[r.user_id]?.email || '', name: byId[r.user_id]?.full_name || '', words: [], last: null }
+    s.words.push({ term: r.term, reading: r.reading, meaning: r.meaning, box: r.box, due_on: r.due_on, wrong: r.wrong_count, seen: r.last_seen })
+    if (r.last_seen && (!s.last || r.last_seen > s.last)) s.last = r.last_seen
+  }
+  return send({ students: Object.values(students).sort((a, b) => String(b.last || '').localeCompare(String(a.last || ''))) }, 200)
+}
