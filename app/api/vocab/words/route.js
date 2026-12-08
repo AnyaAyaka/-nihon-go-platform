@@ -17,7 +17,21 @@ async function usage(userId) {
 export async function GET(req) {
   const user = await userFrom(req)
   if (!user) return send({ error: 'sign in required' }, 401)
-  return send(await usage(user.id), 200)
+  const claimed = await claimPending(user)
+  return send({ ...(await usage(user.id)), claimed }, 200)
+}
+
+// アカウントを作る前に講師が出してくれていた単語を、自分のリストに移す（講師の単語は無料の上限に数えない）
+async function claimPending(user) {
+  const email = String(user.email || '').toLowerCase()
+  if (!email) return 0
+  const { data: pend } = await admin.from('vocab_pending').select('term, reading, meaning, set_by').eq('email', email)
+  if (!pend?.length) return 0
+  const rows = pend.map(w => ({ term: w.term, reading: w.reading, meaning: w.meaning, set_by: w.set_by, user_id: user.id, source: 'teacher' }))
+  const { error } = await admin.from('vocab_words').upsert(rows, { onConflict: 'user_id,term', ignoreDuplicates: true })
+  if (error) return 0
+  await admin.from('vocab_pending').delete().eq('email', email)
+  return pend.length
 }
 
 export async function POST(req) {

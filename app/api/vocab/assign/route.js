@@ -54,7 +54,28 @@ export async function POST(req) {
     students = (pr || []).filter(p => p.user_id).map(p => ({ user_id: p.user_id, email: String(p.email).toLowerCase() }))
     missing = list.filter(e => !students.some(s => s.email === e))
   }
-  if (!students.length) return send({ sent: 0, missing }, 200)
+  // アカウントがまだない生徒には、単語をとっておいて、登録の案内を送る
+  let invited = 0
+  if (missing.length) {
+    const pend = missing.flatMap(email => words.map(w => ({ ...w, email, set_by: user.id })))
+    await admin.from('vocab_pending').upsert(pend, { onConflict: 'email,term', ignoreDuplicates: true })
+    const plist = words.slice(0, 12).map(w =>
+      `<li style="margin:2px 0"><strong>${esc(w.term)}</strong>${w.reading ? `（${esc(w.reading)}）` : ''}　${esc(w.meaning)}</li>`).join('')
+    for (const email of missing) {
+      const link = `${APP}/auth?mode=signup&next=${encodeURIComponent('/my/words')}`
+      const ihtml = `<div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:15px;line-height:1.7;color:#1C2226;max-width:520px;margin:0 auto">
+        <p>Your teacher has saved ${words.length} ${words.length === 1 ? 'word' : 'words'} from today's lesson for you.</p>
+        <ul style="padding-left:18px">${plist}</ul>${words.length > 12 ? `<p>and ${words.length - 12} more.</p>` : ''}
+        <p>Create a free account with this email address (${esc(email)}) and they will be waiting in your word list, ready to practise.</p>
+        <p style="margin:22px 0"><a href="${link}" style="display:inline-block;background:#1C2226;color:#fff;text-decoration:none;padding:12px 24px;border-radius:6px;font-weight:700">Create a free account</a></p>
+        <p style="margin:28px 0 0;font-size:12px;color:#5D6970;border-top:1px solid #D9DEDB;padding-top:12px">Nihon GO! World　<a href="https://nihongo-world.com" style="color:#27477A">nihongo-world.com</a></p></div>`
+      try {
+        const r = await resend.emails.send({ from: FROM, to: email, subject: 'New words from your lesson', html: ihtml })
+        if (!r?.error) invited++
+      } catch (e) { /* 単語はとってある */ }
+    }
+  }
+  if (!students.length) return send({ sent: 0, missing, invited, words: words.length }, 200)
 
   const rows = students.flatMap(s => words.map(w => ({
     ...w, user_id: s.user_id, source: 'teacher', set_by: user.id, class_id: classId || null,
@@ -80,5 +101,5 @@ export async function POST(req) {
       if (!r?.error) sent++
     } catch (e) { /* 単語は入っているので続ける */ }
   }
-  return send({ students: students.length, words: words.length, sent, missing }, 200)
+  return send({ students: students.length, words: words.length, sent, missing, invited }, 200)
 }
