@@ -39,8 +39,9 @@ export default function TeachWordsPage() {
     let text = j.students
       ? `${j.students}人に ${j.words}語を出しました。メールは ${j.sent}通送りました。`
       : '出せる生徒がいませんでした。'
-    if (j.missing?.length) text += `　アカウントが見つからなかったアドレス：${j.missing.join(', ')}`
-    setMsg({ err: !j.students, text })
+    if (j.missing?.length) text += `　まだアカウントがない人（${j.missing.join(', ')}）には、単語をとっておいて登録の案内を送りました。登録すると単語リストに入ります。`
+    if (!j.students && j.invited) text = `${j.words}語をとっておいて、登録の案内を送りました（${j.missing.join(', ')}）。登録すると単語リストに入ります。`
+    setMsg({ err: !j.students && !j.invited, text })
     if (j.students) setList('')
   }
 

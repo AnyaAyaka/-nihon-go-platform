@@ -38,8 +38,15 @@ export default function WordsPage() {
       supabase.from('vocab_words').select('*').eq('user_id', session.user.id).order('created_at', { ascending: false }),
       fetch('/api/vocab/words', { headers: { Authorization: `Bearer ${session.access_token}` } }),
     ])
-    setWords(data || [])
-    if (res.ok) setUse(await res.json())
+    let u = res.ok ? await res.json() : null
+    let list = data || []
+    if (u?.claimed) {
+      // 講師がとっておいてくれた単語が今入った
+      const { data: again } = await supabase.from('vocab_words').select('*').eq('user_id', session.user.id).order('created_at', { ascending: false })
+      list = again || list
+    }
+    setWords(list)
+    if (u) setUse(u)
     setLoading(false)
   }
 

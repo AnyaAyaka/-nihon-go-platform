@@ -43,6 +43,9 @@ export default function MyWorkPage() {
     const KEY = 'ng-today-' + user.id
     try { const c = JSON.parse(localStorage.getItem(KEY) || 'null'); if (c) apply(c) } catch {}
 
+    // 講師がとっておいてくれた単語があれば、先に自分のリストに移す
+    const claim = fetch('/api/vocab/words', { headers: { Authorization: `Bearer ${session.access_token}` } }).catch(() => null)
+
     const classes = (async () => {
       // pick up any invitation sent to this address
       await supabase.from('class_students')
@@ -63,7 +66,7 @@ export default function MyWorkPage() {
       supabase.from('progress').select('*').eq('user_id', user.id),
       supabase.from('study_days').select('day').eq('user_id', user.id).gte('day', localDay(-120)),
       dueCount(user.id),
-      supabase.from('vocab_words').select('id', { count: 'exact', head: true }).eq('user_id', user.id).lte('due_on', localDay()),
+      claim.then(() => supabase.from('vocab_words').select('id', { count: 'exact', head: true }).eq('user_id', user.id).lte('due_on', localDay())),
       fetch('/data/stories-catalog.json').then(r => r.json()).catch(() => []),
       fetch('/data/mocks.json').then(r => r.json()).catch(() => []),
     ])
