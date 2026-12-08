@@ -60,3 +60,6 @@
 /* 録音中ははっきり分かるように */
 .oj-phase.rec { background: #FCEBE8; border-radius: 10px; padding: 0 16px; }
 .oj-phase.rec .oj-phase-label { color: #B3261E; }
+.oj-btn.rec { background: #B3261E; border-color: #B3261E; color: #fff; }
+.oj-btn.rec::before { content: ''; display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #fff; margin-right: 8px; vertical-align: 1px; }
+.oj-how { padding-left: 1.3em; line-height: 1.7; } .oj-how li { margin-bottom: 6px; }

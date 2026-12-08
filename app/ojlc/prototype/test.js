@@ -163,12 +163,23 @@ function SpeakItem({ item, kind, heading, stream, onDone }) {
   const [phase, setPhase] = useState('ready')
   const [left, setLeft] = useState(null)
   const [ratio, setRatio] = useState(null)
+  const [canFinish, setCanFinish] = useState(false)
+  // ボタンで先に進めたかどうか。準備の時間も録音も、ボタンで早めに切り上げられる（DET の Record now と同じ考え方）
+  const skipRef = useRef(false)
+  const press = () => { skipRef.current = true }
 
   useEffect(() => {
     let live = true
     const alive = () => live
     let recorder = null
     const tick = (l, r) => { setLeft(l); setRatio(r) }
+    // 時間切れか、ボタンが押されるまで待つ。閉じられたら false
+    const waitOrPress = async sec => {
+      skipRef.current = false
+      await countdown(sec, tick, () => live && !skipRef.current)
+      skipRef.current = false
+      return live
+    }
 
     ;(async () => {
       await sleep(900)
@@ -179,7 +190,7 @@ function SpeakItem({ item, kind, heading, stream, onDone }) {
         await playPrompt(item)
         if (!live) return
         setPhase('view')
-        if (!(await countdown(item.viewSec, tick, alive))) return
+        if (!(await waitOrPress(item.viewSec))) return
       } else if (item.scenario) {
         // 場面の説明は画面の英語で読んでもらう。音声は流さない
         setPhase('read'); setLeft(null); setRatio(null)
@@ -191,21 +202,25 @@ function SpeakItem({ item, kind, heading, stream, onDone }) {
 
       if (kind === 'repeat') {
         setPhase('wait')
-        if (!(await countdown(REPEAT_GAP_SEC, tick, alive))) return
+        if (!(await waitOrPress(REPEAT_GAP_SEC))) return
       }
 
       if (item.thinkSec) {
         setPhase('think')
-        if (!(await countdown(item.thinkSec, tick, alive))) return
+        if (!(await waitOrPress(item.thinkSec))) return
       }
 
       setPhase('record')
+      setCanFinish(false)
       beep()
       recorder = startRecorder(stream)
-      const finished = await countdown(item.recordSec, tick, alive)
+      // 2秒たったら「Done」で早めに終われる
+      const early = setTimeout(() => { if (live) setCanFinish(true) }, 2000)
+      await waitOrPress(item.recordSec)
+      clearTimeout(early)
       const blob = await recorder.stop()
       recorder = null
-      if (!finished || !live) return
+      if (!live) return
       setPhase('done')
       onDone({ id: item.id, blob, seconds: item.recordSec })
     })()
@@ -224,8 +239,8 @@ function SpeakItem({ item, kind, heading, stream, onDone }) {
     view: 'Look at the picture. Recording starts in',
     think: item.scenario ? 'Read and think. Recording starts in' : 'Think. Recording starts in',
     read: 'Read the situation',
-    wait: 'Get ready. Recording starts in',
-    record: kind === 'repeat' ? 'Recording. Repeat the sentence' : 'Recording. Speak now',
+    wait: 'Recording starts in',
+    record: kind === 'repeat' ? 'Recording. Say the sentence now' : 'Recording. Speak now',
     done: 'Saved'
   }[phase]
 
@@ -246,9 +261,23 @@ function SpeakItem({ item, kind, heading, stream, onDone }) {
         left={phase === 'think' || phase === 'record' || phase === 'view' || phase === 'wait' ? left : null}
         ratio={phase === 'record' ? ratio : null}
       />
-      <p className="oj-small">
-        {kind === 'repeat' ? 'The audio plays once. Wait for the beep, then repeat the sentence.' : item.scenario ? 'Speak after the beep. This question moves on by itself.' : 'The audio plays once. Speak after the beep. This question moves on by itself.'}
-      </p>
+      {(phase === 'wait' || phase === 'think' || phase === 'view') && (
+        <div className="oj-row">
+          <button type="button" className="oj-btn rec" onClick={press}>Start recording now</button>
+          <span className="oj-small">Press when you are ready. If you do not press it, recording starts by itself when the time runs out. You will hear a beep.</span>
+        </div>
+      )}
+      {phase === 'record' && (
+        <div className="oj-row">
+          <button type="button" className="oj-btn" disabled={!canFinish} onClick={press}>I have finished</button>
+          <span className="oj-small">Press when you finish speaking. If you do not press it, recording stops when the time runs out.</span>
+        </div>
+      )}
+      {(phase === 'ready' || phase === 'listen' || phase === 'read') && (
+        <p className="oj-small">
+          {kind === 'repeat' ? 'Listen to the sentence. It plays once. Then you say the same sentence.' : item.scenario ? 'Read the situation. Then you speak in Japanese.' : 'Listen to the question. It plays once. Then you answer in Japanese.'}
+        </p>
+      )}
     </div>
   )
 }
@@ -426,7 +455,12 @@ function MicCheck({ stream, setStream, onDone, doneLabel = 'Yes, start the test'
   return (
     <div className="oj-card">
       <h1>Microphone check and practice</h1>
-      <p>This part is not scored. You will hear one short Japanese sentence. Wait for the beep, then repeat it.</p>
+      <p>This part is not scored. It checks that we can hear you.</p>
+      <ol className="oj-how">
+        <li>You hear one short Japanese sentence.</li>
+        <li>3 seconds later, you hear a beep and recording starts. The box turns red.</li>
+        <li>Say the same sentence. Then play your recording to check it.</li>
+      </ol>
       {state === 'idle' && <div className="oj-row"><button className="oj-btn" onClick={ask}>Allow the microphone</button></div>}
       {state === 'asking' && <p className="oj-small">Waiting for permission.</p>}
       {state === 'denied' && (
@@ -445,8 +479,8 @@ function MicCheck({ stream, setStream, onDone, doneLabel = 'Yes, start the test'
         </>
       )}
       {state === 'voice' && <Phase kind="listen" label="Listen" />}
-      {state === 'wait' && <Phase label="Wait" left={left} />}
-      {state === 'record' && <Phase kind="record" label="Repeat the sentence now" left={left} />}
+      {state === 'wait' && <Phase label="Recording starts in" left={left} />}
+      {state === 'record' && <Phase kind="record" label="Recording. Say the sentence now" left={left} />}
       {state === 'play' && (
         <>
           <p>Play your recording. Can you hear your voice clearly?</p>
@@ -792,7 +826,7 @@ export default function OjlcTest({ mode = 'test' }) {
         {step.type === 'try-intro' && (
           <div className="oj-card">
             <h1>{isPractice ? TRY[step.key].title : `Practice first: ${TRY[step.key].title}`}</h1>
-            <p>{TRY[step.key].how}</p>
+            <ol className="oj-how">{TRY[step.key].how.map((h, i) => <li key={i}>{h}</li>)}</ol>
             <p className="oj-small">{isPractice ? 'Practice question. Nothing is saved.' : 'You will try one practice question first. It is not scored. Then the real questions start.'}</p>
             <div className="oj-row"><button className="oj-btn" onClick={next}>Try it</button></div>
           </div>
@@ -825,12 +859,12 @@ export default function OjlcTest({ mode = 'test' }) {
           <div className="oj-card">
             <h1>Part 1: Speaking</h1>
             <ul>
-              <li>Repeat the sentence: {REPEAT.length} questions. Listen, wait for the beep, then say the same sentence.</li>
+              <li>Repeat the sentence: {REPEAT.length} questions. Listen, then say the same sentence.</li>
               <li>Answer the question: 3 questions. You have 5 seconds to think and 30 seconds to speak.</li>
               <li>Speak in a situation: 2 questions. You have 10 seconds to read the situation, then speak for up to 45 seconds.</li>
               <li>Describe the picture: 1 question. Look for 10 seconds, then speak for 60 seconds.</li>
             </ul>
-            <p>Answer in Japanese. Recording starts and stops by itself. The questions move on without a button.</p>
+            <p>Answer in Japanese. You can start recording with a button when you are ready. If you do not press it, recording starts by itself and you hear a beep. When recording, the box turns red.</p>
             <p>Each question type starts with one practice question. It is not scored.</p>
             <div className="oj-row"><button className="oj-btn" onClick={async () => { await startAttempt(); next() }}>Start speaking</button></div>
           </div>
