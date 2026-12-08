@@ -38,7 +38,9 @@ export default function TeacherDashboardPage() {
   }, [])
 
   const checkUser = async () => {
-    const { data: { user } } = await supabase.auth.getUser()
+    // getSession はブラウザ内の情報だけで済むのでサーバーへの往復がない
+    const { data: { session } } = await supabase.auth.getSession()
+    const user = session?.user
     if (!user) {
       router.push('/auth')
       return
@@ -46,21 +48,13 @@ export default function TeacherDashboardPage() {
 
     setUser(user)
 
-    // プロフィール取得
-    const { data: profileData } = await supabase
-      .from('profiles')
-      .select('*')
-      .eq('user_id', user.id)
-      .single()
+    // プロフィールと講師情報は同時に取得
+    const [{ data: profileData }, { data: teacherData }] = await Promise.all([
+      supabase.from('profiles').select('*').eq('user_id', user.id).single(),
+      supabase.from('teachers').select('*').eq('user_id', user.id).single()
+    ])
 
     setProfile(profileData)
-
-    // 講師情報取得
-    const { data: teacherData } = await supabase
-      .from('teachers')
-      .select('*')
-      .eq('user_id', user.id)
-      .single()
 
     if (!teacherData) {
       alert('Teacher profile not found')
@@ -69,18 +63,18 @@ export default function TeacherDashboardPage() {
     }
 
     setTeacher(teacherData)
-    
-    // Working Hours取得
-    await fetchWorkingHours(teacherData.id)
-    
-    // Upcoming Lessons取得
-    await fetchUpcomingLessons(teacherData.id)
-    
+
+    // Working Hours と Upcoming Lessons も同時に取得
+    await Promise.all([
+      fetchWorkingHours(teacherData.id),
+      fetchUpcomingLessons(teacherData.id)
+    ])
+
     // 自動Sync（カレンダー連携済みの場合）
     if (teacherData.google_refresh_token) {
       syncCalendarBackground(user.id)
     }
-    
+
     setLoading(false)
   }
 
@@ -127,16 +121,20 @@ export default function TeacherDashboardPage() {
         return
       }
 
-      const bookingsWithProfiles = await Promise.all(
-        (bookingsData || []).map(async (booking) => {
-          const { data: profileData } = await supabase
-            .from('profiles')
-            .select('full_name, email')
-            .eq('user_id', booking.student_id)
-            .single()
-          return { ...booking, profiles: profileData }
-        })
-      )
+      // 生徒のプロフィールは1回のクエリでまとめて取得
+      const studentIds = [...new Set((bookingsData || []).map(b => b.student_id).filter(Boolean))]
+      let profilesById = {}
+      if (studentIds.length > 0) {
+        const { data: profilesData } = await supabase
+          .from('profiles')
+          .select('user_id, full_name, email')
+          .in('user_id', studentIds)
+        ;(profilesData || []).forEach(p => { profilesById[p.user_id] = { full_name: p.full_name, email: p.email } })
+      }
+      const bookingsWithProfiles = (bookingsData || []).map(booking => ({
+        ...booking,
+        profiles: profilesById[booking.student_id] || null
+      }))
 
       setUpcomingLessons(bookingsWithProfiles)
     } catch (error) {

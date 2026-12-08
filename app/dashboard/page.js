@@ -16,7 +16,9 @@ export default function Dashboard() {
   }, [])
 
   const checkUser = async () => {
-    const { data: { user } } = await supabase.auth.getUser()
+    // getSession はブラウザ内の情報だけで済むのでサーバーへの往復がない
+    const { data: { session } } = await supabase.auth.getSession()
+    const user = session?.user
     if (!user) { router.push('/auth'); return }
     setUser(user)
     const { data: profileData } = await supabase

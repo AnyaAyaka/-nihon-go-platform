@@ -44,9 +44,9 @@ export default function AuthPage() {
     }
     // -------------------------------------------------------------------
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
-      if (event === 'PASSWORD_RECOVERY') { router.push('/reset-password'); return }
-      if (session) {
+    // ログイン後の処理。onAuthStateChange の中で直接 await すると
+    // Supabase のロックと噛み合って固まる（ログインが終わらない）ので、外に出して実行する
+    const handleSession = async (session) => {
         if (routedRef.current) return
 
         if (paymentIntent && !linkedRef.current) {
@@ -72,6 +72,9 @@ export default function AuthPage() {
 
           if (profileData && profileData.role !== 'teacher' && !profileData.onboarded_at) {
             destination = '/welcome?next=' + encodeURIComponent(nextPath)
+          } else if (profileData && profileData.role === 'teacher' && nextPath === '/dashboard') {
+            // 講師は /dashboard を経由せず直接講師画面へ（往復を1回減らす）
+            destination = '/dashboard/teacher'
           }
         } catch (error) {
           console.error('Failed to check onboarding status:', error)
@@ -79,7 +82,11 @@ export default function AuthPage() {
 
         routedRef.current = true
         router.push(destination)
-      }
+    }
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'PASSWORD_RECOVERY') { router.push('/reset-password'); return }
+      if (session) setTimeout(() => { handleSession(session) }, 0)
     })
     return () => subscription.unsubscribe()
   }, [router])
@@ -101,7 +108,7 @@ export default function AuthPage() {
           <Auth
             key={view}
             supabaseClient={supabase}
-            appearance={{ theme: ThemeSupa, variables: { default: { colors: { brand: '#141A1F', brandAccent: '#C5372C' } } } }}
+            appearance={{ theme: ThemeSupa, variables: { default: { colors: { brand: '#1e293b', brandAccent: '#334155' } } } }}
             view={view}
             providers={[]}
             onlyThirdPartyProviders={false}
