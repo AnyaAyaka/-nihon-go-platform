@@ -9,7 +9,8 @@ import {
   PAIR_TICKET_TYPES,
   LESSON_BUFFER_MINUTES,
   lessonMinutes,
-  checkTicketForBooking
+  checkTicketForBooking,
+  CONSULTATION_TYPE
 } from '../../../../lib/ticketRules'
 
 const supabase = createClient(
@@ -107,8 +108,10 @@ async function addToGoogleCalendar(teacher, booking, studentName) {
     const calendar = google.calendar({ version: 'v3', auth: oauth2Client })
 
     const event = {
-      summary: `Nihon GO! Lesson - ${studentName}`,
-      description: `Japanese lesson with ${studentName}\n\nZoom: ${booking.zoom_link || 'TBD'}`,
+      summary: booking.lesson_type === CONSULTATION_TYPE
+        ? `Nihon GO! Free Consultation - ${studentName}`
+        : `Nihon GO! Lesson - ${studentName}`,
+      description: `${booking.lesson_type === CONSULTATION_TYPE ? 'Free 20-minute consultation' : 'Japanese lesson'} with ${studentName}\n\nZoom: ${booking.zoom_link || 'TBD'}`,
       start: {
         dateTime: booking.start_time,
         timeZone: 'Europe/London',
@@ -149,6 +152,10 @@ async function sendBookingEmails(booking, teacherData, studentProfile) {
       minute: '2-digit',
       timeZone: 'Europe/London'
     })
+
+    if (booking.lesson_type === CONSULTATION_TYPE) {
+      return sendConsultationEmails(booking, teacherData, teacherProfile, studentProfile, lessonDate)
+    }
 
     // 生徒にメール送信
     const studentEmail = await resend.emails.send({
@@ -218,6 +225,47 @@ async function sendBookingEmails(booking, teacherData, studentProfile) {
   }
 }
 
+// 無料相談の確認メール。レッスンとは文面を分ける（チケット返却の説明は不要）
+async function sendConsultationEmails(booking, teacherData, teacherProfile, studentProfile, lessonDate) {
+  const zoom = booking.zoom_link ? `<li><strong>Zoom:</strong> <a href="${booking.zoom_link}">${booking.zoom_link}</a></li>` : ''
+  const studentEmail = await resend.emails.send({
+    from: 'Nihon GO! World <noreply@nihongo-world.com>',
+    to: studentProfile.email,
+    subject: 'Your free consultation is booked - Nihon GO! World',
+    html: `
+      <h2>Your free consultation is booked</h2>
+      <p>Dear ${studentProfile.full_name || 'Student'},</p>
+      <p>Thank you for booking a free 20-minute consultation. We will talk about your goals, your current level and the best way for you to learn.</p>
+      <ul>
+        <li><strong>With:</strong> ${teacherData.display_name}</li>
+        <li><strong>Date & Time:</strong> ${lessonDate} (London time)</li>
+        <li><strong>Length:</strong> 20 minutes, online</li>
+        ${zoom}
+      </ul>
+      <p>If you need to change the time, you can cancel from your dashboard and book again.</p>
+      <p style="margin: 24px 0;">
+        <a href="${SITE_URL}/dashboard" style="background: #1e293b; color: white; padding: 12px 24px; text-decoration: none; border-radius: 8px; font-weight: bold;">View My Dashboard</a>
+      </p>
+      <p>Best regards,<br>Nihon GO! World</p>
+    `
+  })
+  const teacherEmail = await resend.emails.send({
+    from: 'Nihon GO! World <noreply@nihongo-world.com>',
+    to: teacherProfile.email,
+    subject: 'New free consultation - Nihon GO! World',
+    html: `
+      <h2>New free consultation</h2>
+      <ul>
+        <li><strong>Student:</strong> ${studentProfile.full_name || 'Student'} (${studentProfile.email})</li>
+        <li><strong>Date & Time:</strong> ${lessonDate} (London time)</li>
+        <li><strong>Length:</strong> 20 minutes</li>
+        ${zoom}
+      </ul>
+    `
+  })
+  return { success: true, studentEmailId: studentEmail.data?.id, teacherEmailId: teacherEmail.data?.id }
+}
+
 // チケットまわりのルール（種別の対応、レッスン尺、有効期限）は
 // lib/ticketRules.js に集約している。予約画面も同じファイルを見ている。
 
@@ -229,21 +277,39 @@ export async function POST(request) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
     }
 
-    const { data: ticket, error: ticketError } = await supabase
-      .from('user_current_tickets')
-      .select('*')
-      .eq('user_id', studentUserId)
-      .eq('ticket_type', ticketType)
-      .gt('remaining_tickets', 0)
-      .single()
+    const isConsultation = ticketType === CONSULTATION_TYPE
+    let ticket = null
 
-    if (ticketError || !ticket) {
-      return NextResponse.json({ error: 'No valid tickets available' }, { status: 400 })
-    }
+    if (isConsultation) {
+      // 無料相談はチケットなし。1人1回まで（キャンセルした分は数えない）
+      const { data: used } = await supabase
+        .from('bookings')
+        .select('id')
+        .eq('student_id', studentUserId)
+        .eq('lesson_type', CONSULTATION_TYPE)
+        .neq('status', 'cancelled')
+        .limit(1)
+      if (used && used.length > 0) {
+        return NextResponse.json({ error: 'You have already booked your free consultation.' }, { status: 400 })
+      }
+    } else {
+      const { data: found, error: ticketError } = await supabase
+        .from('user_current_tickets')
+        .select('*')
+        .eq('user_id', studentUserId)
+        .eq('ticket_type', ticketType)
+        .gt('remaining_tickets', 0)
+        .single()
 
-    const ticketCheck = checkTicketForBooking(ticket, startTime)
-    if (!ticketCheck.ok) {
-      return NextResponse.json({ error: ticketCheck.error }, { status: 400 })
+      if (ticketError || !found) {
+        return NextResponse.json({ error: 'No valid tickets available' }, { status: 400 })
+      }
+
+      const ticketCheck = checkTicketForBooking(found, startTime)
+      if (!ticketCheck.ok) {
+        return NextResponse.json({ error: ticketCheck.error }, { status: 400 })
+      }
+      ticket = found
     }
 
     const { data: slotData } = await supabase
@@ -290,6 +356,11 @@ export async function POST(request) {
       .eq('id', slotData.teacher_id)
       .single()
 
+    // 相談を受けない講師への相談予約は通さない
+    if (isConsultation && !(teacherData?.lesson_types || []).includes(CONSULTATION_TYPE)) {
+      return NextResponse.json({ error: 'This teacher does not offer consultations' }, { status: 400 })
+    }
+
     // 予約の瞬間に講師のGoogleカレンダーを確認する。
     // 1日1回の同期の後に講師が入れた予定があれば、ここで弾く。
     if (await isTeacherBusyNow(teacherData, startMs, actualEndMs, IN_PERSON_LESSON_TYPES.includes(lessonType))) {
@@ -309,7 +380,7 @@ export async function POST(request) {
         teacher_id: slotData.teacher_id,
         slot_id: slotId,
         lesson_type: lessonType,
-        party_size: PAIR_TICKET_TYPES.includes(ticketType) ? 2 : (ticket.party_size || 1),
+        party_size: PAIR_TICKET_TYPES.includes(ticketType) ? 2 : (ticket?.party_size || 1),
         start_time: startTime,
         end_time: enforcedEndTime,
         status: 'confirmed',
@@ -322,10 +393,12 @@ export async function POST(request) {
       return NextResponse.json({ error: 'Failed to create booking' }, { status: 500 })
     }
 
-    await supabase
-      .from('user_current_tickets')
-      .update({ remaining_tickets: ticket.remaining_tickets - 1 })
-      .eq('id', ticket.id)
+    if (ticket) {
+      await supabase
+        .from('user_current_tickets')
+        .update({ remaining_tickets: ticket.remaining_tickets - 1 })
+        .eq('id', ticket.id)
+    }
 
     // Googleカレンダーに追加
     const calendarEventId = await addToGoogleCalendar(

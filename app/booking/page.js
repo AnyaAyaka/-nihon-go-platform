@@ -10,7 +10,8 @@ import {
   SLOT_STEP_MINUTES,
   DEFAULT_LESSON_MINUTES,
   lessonMinutes,
-  isTicketUsable
+  isTicketUsable,
+  CONSULTATION_TYPE
 } from '../../lib/ticketRules'
 
 // チケットまわりのルールは lib/ticketRules.js に集約している。
@@ -37,6 +38,8 @@ function BookingContent() {
   const searchParams = useSearchParams()
   const locationFilter = searchParams.get('location')
   const teacherParam = searchParams.get('teacher')
+  // ?type=consultation で無料相談を最初から選んだ状態にする
+  const typeParam = searchParams.get('type')
 
   useEffect(() => {
     checkUser()
@@ -79,10 +82,25 @@ function BookingContent() {
       .select('*')
       .eq('user_id', user.id)
 
+    // 無料相談（1人1回）。まだ予約していなければ、使える枠として1枚あるものとして扱う。
+    // 実際の判定は予約APIでも行う
+    const { data: usedConsultation } = await supabase
+      .from('bookings')
+      .select('id')
+      .eq('student_id', user.id)
+      .eq('lesson_type', CONSULTATION_TYPE)
+      .neq('status', 'cancelled')
+      .limit(1)
+    const consultationTicket = (usedConsultation && usedConsultation.length > 0)
+      ? []
+      : [{ id: 'free-consultation', ticket_type: CONSULTATION_TYPE, remaining_tickets: 1, expires_at: null }]
+
     if (ticketsData) {
       // 残り枚数があり、かつ有効期限内のチケットだけを使える扱いにする
       const now = new Date()
-      setAllTickets(ticketsData.filter(t => isTicketUsable(t, now)))
+      setAllTickets([...ticketsData.filter(t => isTicketUsable(t, now)), ...consultationTicket])
+    } else {
+      setAllTickets(consultationTicket)
     }
     setAuthChecked(true)
   }
@@ -222,7 +240,15 @@ function BookingContent() {
     const options = getLessonOptionsForTeacher(teacher)
     // 既定は従来通り先頭のチケット（＝現行挙動を維持）。
     // チケットがない人（未ログイン含む）は55分で空き時間だけ見せる
-    setSelectedTicketType(options[0]?.ticketType || 'preview')
+    const wanted = typeParam && options.find(o => o.ticketType === typeParam)
+    if (wanted) {
+      setSelectedTicketType(wanted.ticketType)
+    } else if (!user && typeParam === CONSULTATION_TYPE && (teacher.lesson_types || []).includes(CONSULTATION_TYPE)) {
+      // 未ログインでも相談用の20分枠を見せる
+      setSelectedTicketType(CONSULTATION_TYPE)
+    } else {
+      setSelectedTicketType(options[0]?.ticketType || 'preview')
+    }
     fetchAvailableSlots(teacher.user_id)
   }
 
@@ -244,6 +270,7 @@ function BookingContent() {
     const q = new URLSearchParams()
     if (selectedTeacher) q.set('teacher', selectedTeacher.user_id)
     if (locationFilter) q.set('location', locationFilter)
+    if (selectedTicketType === CONSULTATION_TYPE) q.set('type', CONSULTATION_TYPE)
     return '/booking' + (q.toString() ? '?' + q.toString() : '')
   }
 

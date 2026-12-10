@@ -101,6 +101,7 @@ async function updateTiers() {
       .select('lesson_type')
       .eq('student_id', profile.user_id)
       .gte('start_time', oneYearAgo.toISOString())
+      .neq('lesson_type', 'consultation') // 無料相談はレッスン回数に数えない
       .or('status.eq.completed,and(status.eq.confirmed,start_time.lt.now())')
 
     if (countError) {
