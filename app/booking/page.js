@@ -155,11 +155,13 @@ function BookingContent() {
     }
     // 同じロケーション内は sort_order 昇順（未設定は末尾）、同順位は display_name 順
     const orderRank = (v) => (v === null || v === undefined ? Number.MAX_SAFE_INTEGER : v)
+    // 並び順は profiles.sort_order が最優先（管理側で決めた順）。
+    // 未設定の講師だけ、ロケーション順 → 名前順で後ろに並べる
     filteredData = [...filteredData].sort((a, b) => {
-      const rankDiff = locationRank(a.location) - locationRank(b.location)
-      if (rankDiff !== 0) return rankDiff
       const orderDiff = orderRank(a.sort_order) - orderRank(b.sort_order)
       if (orderDiff !== 0) return orderDiff
+      const rankDiff = locationRank(a.location) - locationRank(b.location)
+      if (rankDiff !== 0) return rankDiff
       return (a.display_name || '').localeCompare(b.display_name || '')
     })
 
