@@ -15,8 +15,16 @@ import LR from './lr-items.json'
 import { PRACTICE, REPEAT, ASK, PICTURE, REPEAT_GAP_SEC } from './speaking'
 import { TRY, TRY_ORDER } from './practice-items'
 
-const LISTENING = LR.items.filter(i => i.skill === 'listening')
-const READING = LR.items.filter(i => i.skill === 'reading')
+// 聞く・読むの組（A、B…）。受けるたびにランダムに1組を選ぶ。どの組も問題数とレベルの並びは同じ
+const FORM_KEYS = Object.keys(LR.forms)
+let LISTENING = LR.forms[FORM_KEYS[0]].filter(i => i.skill === 'listening')
+let READING = LR.forms[FORM_KEYS[0]].filter(i => i.skill === 'reading')
+function chooseForm() {
+  const key = FORM_KEYS[Math.floor(Math.random() * FORM_KEYS.length)]
+  LISTENING = LR.forms[key].filter(i => i.skill === 'listening')
+  READING = LR.forms[key].filter(i => i.skill === 'reading')
+  return key
+}
 
 /* ---------- 小さな道具 ---------- */
 
@@ -645,7 +653,9 @@ function TryDone({ t, result, isPractice, last, onNext }) {
 
 export default function OjlcTest({ mode = 'test' }) {
   const isPractice = mode === 'practice'
-  const steps = useMemo(() => buildSteps(mode), [mode])
+  // 組を先に決めてから、問題の並びを作る
+  const [formKey] = useState(() => chooseForm())
+  const steps = useMemo(() => buildSteps(mode), [mode, formKey])
   const [tryResult, setTryResult] = useState(null)
   const [gate, setGate] = useState('checking')   // checking | guest | denied | ok
   const [idx, setIdx] = useState(0)
@@ -700,7 +710,7 @@ export default function OjlcTest({ mode = 'test' }) {
     if (!user) return
     const id = crypto.randomUUID()
     const { error } = await supabase.from('ojlc_attempts').insert({
-      id, user_id: user.id, version: LR.version, taker_name: name.trim() || null,
+      id, user_id: user.id, version: `${LR.version}-${formKey}`, taker_name: name.trim() || null,
       user_agent: navigator.userAgent.slice(0, 300)
     })
     if (error) { setSaving('failed'); return }
