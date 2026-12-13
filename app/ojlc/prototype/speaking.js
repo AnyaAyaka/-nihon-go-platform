@@ -1,4 +1,4 @@
-/* OJLC 話すパート 試作問題セット（v0.2、11問）
+/* OJLC 話すパート 試作問題セット（v0.2、11問。12/13 に B組 S12〜S22 を追加）
    出どころ: https://claude.ai/artifact/3onb6fcfjTcpYa5RmBZ11j
    12/3 の変更：繰り返す文を、長めの5本にした。聞いたあと2秒あけてから言わせる。
    日本語の文は画面に出さない。音声だけで出す。
@@ -37,4 +37,40 @@ export const PICTURE = {
   id: 'S11', audio: A('S11'), image: '/ojlc/cafe.svg', viewSec: 10, recordSec: 60,
   text: 'この絵で何が起きていますか。このあと、どうなると思いますか。',
   english: 'What is happening in this picture? What do you think will happen next?'
+}
+
+/* B組（12/13）。A組と同じ形：繰り返す5、質問3、場面2、絵1。
+   絵の問いの音声は A組の S11 と同じ文なので、同じ音声を使う。 */
+export const REPEAT_B = [
+  { id: 'S12', audio: A('S12'), level: '初級', text: '週末は友達と駅の近くのレストランで、晩ご飯を食べました。', recordSec: 9 },
+  { id: 'S13', audio: A('S13'), level: '中級', text: 'バスが遅れているので、会議には十分ほど遅れると思います。', recordSec: 9 },
+  { id: 'S14', audio: A('S14'), level: '中級', text: 'この荷物を、来週の月曜日までに大阪の会社に送ってください。', recordSec: 9 },
+  { id: 'S15', audio: A('S15'), level: '上級', text: '申し訳ありませんが、本日は予約がいっぱいで、お席をご用意できません。', recordSec: 11 },
+  { id: 'S16', audio: A('S16'), level: '上級', text: 'ご連絡が遅くなってしまい、大変失礼いたしました。改めてご確認いただけますか。', recordSec: 12 }
+]
+
+export const ASK_B = [
+  { id: 'S17', audio: A('S17'), text: 'あなたの国で人気がある食べ物について、教えてください。', thinkSec: 5, recordSec: 30 },
+  { id: 'S18', audio: A('S18'), text: '今までで一番大変だった仕事や勉強は何ですか。どうやって乗り越えましたか。', thinkSec: 5, recordSec: 30 },
+  { id: 'S19', audio: A('S19'), text: '子どもがスマートフォンを持つことについて、どう思いますか。理由も話してください。', thinkSec: 5, recordSec: 30 },
+  {
+    id: 'S20', thinkSec: 10, recordSec: 45,
+    scenario: 'You are at the front desk of a hotel. The air conditioner in your room is not working. Explain the problem and ask the staff to do something about it.'
+  },
+  {
+    id: 'S21', thinkSec: 10, recordSec: 45,
+    scenario: 'You are talking to a colleague who is older than you. Last week you borrowed their umbrella, and you broke it by accident. Apologise, and offer to do something about it.'
+  }
+]
+
+export const PICTURE_B = {
+  id: 'S22', audio: A('S11'), image: '/ojlc/station.svg', alt: 'A scene at a train station', viewSec: 10, recordSec: 60,
+  text: 'この絵で何が起きていますか。このあと、どうなると思いますか。',
+  english: 'What is happening in this picture? What do you think will happen next?'
+}
+
+// 組ごとの話す問題。聞く・読むと同じ組（A なら A）を出す
+export const SPEAKING_FORMS = {
+  A: { REPEAT, ASK, PICTURE },
+  B: { REPEAT: REPEAT_B, ASK: ASK_B, PICTURE: PICTURE_B }
 }
