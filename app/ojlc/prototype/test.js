@@ -12,17 +12,22 @@ import { supabase } from '../../../lib/supabase'
 import '../../ng-ui.css'
 import './ojlc.css'
 import LR from './lr-items.json'
-import { PRACTICE, REPEAT, ASK, PICTURE, REPEAT_GAP_SEC } from './speaking'
+import { PRACTICE, SPEAKING_FORMS, REPEAT_GAP_SEC } from './speaking'
 import { TRY, TRY_ORDER } from './practice-items'
 
 // 聞く・読むの組（A、B…）。受けるたびにランダムに1組を選ぶ。どの組も問題数とレベルの並びは同じ
 const FORM_KEYS = Object.keys(LR.forms)
 let LISTENING = LR.forms[FORM_KEYS[0]].filter(i => i.skill === 'listening')
 let READING = LR.forms[FORM_KEYS[0]].filter(i => i.skill === 'reading')
+// 話すも同じ組から出す
+let { REPEAT, ASK, PICTURE } = SPEAKING_FORMS.A
 function chooseForm() {
-  const key = FORM_KEYS[Math.floor(Math.random() * FORM_KEYS.length)]
+  // 先生が組を決めて試したいときは ?form=B のように付ける
+  const asked = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('form') : null
+  const key = FORM_KEYS.includes(asked) ? asked : FORM_KEYS[Math.floor(Math.random() * FORM_KEYS.length)]
   LISTENING = LR.forms[key].filter(i => i.skill === 'listening')
   READING = LR.forms[key].filter(i => i.skill === 'reading')
+  ;({ REPEAT, ASK, PICTURE } = SPEAKING_FORMS[key] || SPEAKING_FORMS.A)
   return key
 }
 
@@ -259,7 +264,7 @@ function SpeakItem({ item, kind, heading, stream, onDone }) {
       {item.scenario && <div className="oj-scenario">{item.scenario}</div>}
       {kind === 'picture' && phase !== 'ready' && phase !== 'listen' && (
         <>
-          <img className="oj-pic" src={item.image} alt={item.image.includes('park') ? 'A scene in a park' : 'A scene in a cafe'} />
+          <img className="oj-pic" src={item.image} alt={item.alt || (item.image.includes('park') ? 'A scene in a park' : 'A scene in a cafe')} />
           <p className="oj-small">{item.english}</p>
         </>
       )}

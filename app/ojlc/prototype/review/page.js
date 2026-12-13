@@ -7,9 +7,14 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../../../../lib/supabase'
 import '../../../ng-ui.css'
 import '../ojlc.css'
-import { REPEAT, ASK, PICTURE } from '../speaking'
+import { SPEAKING_FORMS } from '../speaking'
 
-const ITEMS = [...REPEAT, ...ASK, PICTURE]
+// 受けた組（version の末尾 -A / -B）の話す問題を出す。古い記録は A
+const itemsFor = r => {
+  const key = (r.version || '').split('-').pop()
+  const f = SPEAKING_FORMS[key] || SPEAKING_FORMS.A
+  return [...f.REPEAT, ...f.ASK, f.PICTURE]
+}
 const BUCKET = 'ojlc-recordings'
 
 export default function OjlcReviewPage() {
@@ -62,7 +67,7 @@ export default function OjlcReviewPage() {
                 <span className="oj-small">録音 {Object.keys(r.recordings || {}).length} 本</span>
                 <button type="button" className="oj-btn ghost" style={{ padding: '4px 14px' }} onClick={() => show(r)}>聞く</button>
               </div>
-              {open === r.id && ITEMS.map(it => (
+              {open === r.id && itemsFor(r).map(it => (
                 <div className="oj-rec" key={it.id}>
                   <b>{it.id}</b>
                   {urls[it.id] ? <audio controls src={urls[it.id]} /> : <span className="oj-small">録音なし</span>}
