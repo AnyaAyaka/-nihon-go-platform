@@ -271,7 +271,7 @@ export default function MyWorkPage() {
               {rows.map(r => {
                 const s = catalog[r.ref_id]
                 const mk = mocks[r.ref_id]
-                const href = s ? `${STORIES_BASE}/${s.lv}/${s.slug}/` : `${STORIES_BASE}/`
+                const href = (s ? `${STORIES_BASE}/${s.lv}/${s.slug}/` : `${STORIES_BASE}/`) + (native ? '?app=1' : '')
                 const [kind, ic] = kindOf(r)
                 const title = s ? s.title : (mk ? mk.title : (r.title || r.ref_id))
                 const meta = [kind, r.className, r.due_on ? `due ${r.due_on}` : ''].filter(Boolean).join(' · ')

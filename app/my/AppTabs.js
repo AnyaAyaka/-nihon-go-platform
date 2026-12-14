@@ -24,7 +24,18 @@ const FOCUS = [/^\/my\/words\/practice/, /^\/my\/test\//, /^\/my\/drill\//]
 export default function AppTabs() {
   const path = usePathname() || ''
   const [native, setNative] = useState(false)
-  useEffect(() => { const n = isNativeApp(); setNative(n); document.documentElement.classList.toggle('ng-native', n) }, [])
+  useEffect(() => {
+    const n = isNativeApp(); setNative(n); document.documentElement.classList.toggle('ng-native', n)
+    // Android の「戻る」ボタン：前の画面に戻る。戻る先がなければアプリを閉じずに裏へ
+    const App = n && window.Capacitor?.Plugins?.App
+    if (!App?.addListener) return
+    let h
+    Promise.resolve(App.addListener('backButton', ({ canGoBack }) => {
+      if (canGoBack || history.length > 1) history.back()
+      else App.minimizeApp?.()
+    })).then(x => { h = x })
+    return () => { try { h?.remove?.() } catch {} }
+  }, [])
   if (FOCUS.some(r => r.test(path))) return null
 
   return (
