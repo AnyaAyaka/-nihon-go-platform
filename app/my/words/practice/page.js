@@ -48,7 +48,8 @@ export default function PracticePage() {
   const [loading, setLoading] = useState(true)
   const [qs, setQs] = useState([])
   const [at, setAt] = useState(0)
-  const [picked, setPicked] = useState(null)
+  // 問題ごとの答え。前の問題に戻ったときは、そのときの答えを見せる（答え直しはしない）
+  const [picks, setPicks] = useState({})
   const [typed, setTyped] = useState('')
   const [tally, setTally] = useState({ ok: 0, no: 0 })
   const [extra, setExtra] = useState(false)
@@ -76,6 +77,8 @@ export default function PracticePage() {
   }
 
   const q = qs[at]
+  const picked = picks[at] ?? null
+  const setPicked = v => setPicks(p => ({ ...p, [at]: v }))
 
   async function answer(choice) {
     if (picked !== null) return
@@ -101,10 +104,17 @@ export default function PracticePage() {
     }).eq('id', q.w.id)
   }
 
+  function back() {
+    if (at === 0) return
+    const b = qs[at - 1]
+    if (b && b.kind === 'listen') speak(b.w)
+    setTyped(''); setAt(i => i - 1)
+  }
+
   function next() {
     const n = qs[at + 1]
     if (n && n.kind === 'listen') speak(n.w)   // ボタンを押した流れで鳴らす（スマホは自動再生を止めるため）
-    setPicked(null); setTyped(''); setAt(i => i + 1)
+    setTyped(''); setAt(i => i + 1)
   }
 
   // 同じ単語でもう一周（記録の間隔は変えない）
@@ -112,7 +122,7 @@ export default function PracticePage() {
     const ids = [...done.current]
     const words = pool.filter(w => ids.includes(w.id))
     done.current = new Set()
-    setExtra(true); setTally({ ok: 0, no: 0 }); setPicked(null); setTyped('')
+    setExtra(true); setTally({ ok: 0, no: 0 }); setPicks({}); setTyped('')
     const list = sh(words).map(w => build(w, pool))
     setQs(list); setAt(0)
     if (list[0]?.kind === 'listen') speak(list[0].w)
@@ -152,7 +162,10 @@ export default function PracticePage() {
       <div className="ng-wrap ng-app" style={{ maxWidth: 680 }}>
         <div className="ng-bar">
           <h1 className="ng-title">Practice<span>{at + 1} / {total}</span></h1>
-          <button className="ng-btn ghost" onClick={() => router.push('/my/words')}>Stop</button>
+          <div style={{ display: 'flex', gap: 8 }}>
+            {at > 0 && <button className="ng-btn ghost" onClick={back} aria-label="Previous question">← Back</button>}
+            <button className="ng-btn ghost" onClick={() => router.push('/my/words')}>Stop</button>
+          </div>
         </div>
         {extra && at === 0 && (
           <div className="ng-msg" style={{ marginBottom: 14 }}>Nothing is due today, so this is extra practice.</div>
@@ -194,7 +207,7 @@ export default function PracticePage() {
           }) : (
             <form onSubmit={e => { e.preventDefault(); if (typed.trim()) answer(typed) }}
               style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
-              <input ref={input} className="ng-input" style={{ flex: 1, minWidth: 0, fontSize: 18 }} value={typed}
+              <input ref={input} className="ng-input" style={{ flex: 1, minWidth: 0, fontSize: 18 }} value={picked ? picked.choice : typed}
                 disabled={picked !== null} onChange={e => setTyped(e.target.value)} aria-label="Your answer"
                 autoComplete="off" autoCapitalize="off" spellCheck={false} lang="ja" />
               <button className="ng-btn" disabled={picked !== null}>Check</button>
