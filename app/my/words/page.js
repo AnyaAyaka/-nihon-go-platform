@@ -157,7 +157,7 @@ export default function WordsPage() {
         <div style={{ minWidth: 0 }}>
           <div style={{ fontSize: '1.15rem', fontWeight: 600, color: 'var(--ink)' }}>
             {w.term}
-            <button className="ng-say" onClick={() => speak(w.reading || w.term)} aria-label={`Listen to ${w.term}`}>
+            <button className="ng-say" onClick={() => speak(w)} aria-label={`Listen to ${w.term}`}>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" /><path d="M15.5 8.5a5 5 0 0 1 0 7" /></svg>
             </button>
             {w.reading ? <span style={{ fontSize: '.85rem', fontWeight: 400, color: 'var(--muted)', marginLeft: 8 }}>{w.reading}</span> : null}

@@ -168,7 +168,7 @@ export default function ChooseStoryPage() {
                 </div>
                 <div className="ng-cta">
                   {native
-                    ? <a className="ng-btn ghost" href={`${STORIES_BASE}/${s.lv}/${s.slug}/`}>Read</a>
+                    ? <a className="ng-btn ghost" href={`${STORIES_BASE}/${s.lv}/${s.slug}/?app=1`}>Read</a>
                     : <a className="ng-btn ghost" href={`${STORIES_BASE}/${s.lv}/${s.slug}/`} target="_blank" rel="noopener">Read</a>}
                   <button className="ng-btn" onClick={() => router.push(guest
                     ? `/auth?mode=signup&next=${encodeURIComponent('/my/test/' + s.id)}&back=/my/stories`

@@ -48,7 +48,8 @@ export default function PracticePage() {
   const [loading, setLoading] = useState(true)
   const [qs, setQs] = useState([])
   const [at, setAt] = useState(0)
-  const [picked, setPicked] = useState(null)
+  // 問題ごとの答え。前の問題に戻ったときは、そのときの答えを見せる（答え直しはしない）
+  const [picks, setPicks] = useState({})
   const [typed, setTyped] = useState('')
   const [tally, setTally] = useState({ ok: 0, no: 0 })
   const [extra, setExtra] = useState(false)
@@ -59,7 +60,8 @@ export default function PracticePage() {
   useEffect(() => { load() }, [])
   useEffect(() => { if (input.current) input.current.focus() }, [at])
   // 聞き取りの問題は、出たらすぐに読み上げる
-  useEffect(() => { const c = qs[at]; if (c && c.kind === 'listen') setTimeout(() => speak(c.w.reading || c.w.term), 250) }, [at, qs.length])
+  // 最初の問題が聞き取りなら、少し待って読み上げる（2問目からは「次へ」を押したときに読む）
+  useEffect(() => { if (at === 0 && qs[0]?.kind === 'listen') setTimeout(() => speak(qs[0].w), 300) }, [qs.length])
 
   async function load() {
     const { data: { session } } = await supabase.auth.getSession()
@@ -75,6 +77,8 @@ export default function PracticePage() {
   }
 
   const q = qs[at]
+  const picked = picks[at] ?? null
+  const setPicked = v => setPicks(p => ({ ...p, [at]: v }))
 
   async function answer(choice) {
     if (picked !== null) return
@@ -100,7 +104,29 @@ export default function PracticePage() {
     }).eq('id', q.w.id)
   }
 
-  function next() { setPicked(null); setTyped(''); setAt(i => i + 1) }
+  function back() {
+    if (at === 0) return
+    const b = qs[at - 1]
+    if (b && b.kind === 'listen') speak(b.w)
+    setTyped(''); setAt(i => i - 1)
+  }
+
+  function next() {
+    const n = qs[at + 1]
+    if (n && n.kind === 'listen') speak(n.w)   // ボタンを押した流れで鳴らす（スマホは自動再生を止めるため）
+    setTyped(''); setAt(i => i + 1)
+  }
+
+  // 同じ単語でもう一周（記録の間隔は変えない）
+  function again() {
+    const ids = [...done.current]
+    const words = pool.filter(w => ids.includes(w.id))
+    done.current = new Set()
+    setExtra(true); setTally({ ok: 0, no: 0 }); setPicks({}); setTyped('')
+    const list = sh(words).map(w => build(w, pool))
+    setQs(list); setAt(0)
+    if (list[0]?.kind === 'listen') speak(list[0].w)
+  }
 
   if (loading) return <div className="ng"><div className="ng-wrap ng-app">Loading…</div></div>
 
@@ -123,8 +149,8 @@ export default function PracticePage() {
           Words you knew come back later, with a longer gap each time. Words you missed come back tomorrow.
         </p>
         <div className="ng-cta">
-          <button className="ng-btn" onClick={() => router.push('/my/words')}>Words</button>
-          <button className="ng-btn ghost" onClick={() => router.push('/my')}>Today</button>
+          <button className="ng-btn" onClick={again}>Practise these again</button>
+          <button className="ng-btn ghost" onClick={() => router.push('/my/words')}>Back to Words</button>
         </div>
       </div>
     </div></div>
@@ -136,7 +162,10 @@ export default function PracticePage() {
       <div className="ng-wrap ng-app" style={{ maxWidth: 680 }}>
         <div className="ng-bar">
           <h1 className="ng-title">Practice<span>{at + 1} / {total}</span></h1>
-          <button className="ng-btn ghost" onClick={() => router.push('/my/words')}>Stop</button>
+          <div style={{ display: 'flex', gap: 8 }}>
+            {at > 0 && <button className="ng-btn ghost" onClick={back} aria-label="Previous question">← Back</button>}
+            <button className="ng-btn ghost" onClick={() => router.push('/my/words')}>Stop</button>
+          </div>
         </div>
         {extra && at === 0 && (
           <div className="ng-msg" style={{ marginBottom: 14 }}>Nothing is due today, so this is extra practice.</div>
@@ -145,7 +174,7 @@ export default function PracticePage() {
         <div className="ng-panel">
           <div className="ng-tag">{q.label}{q.again ? ' · once more' : ''}</div>
           {q.kind === 'listen' ? (
-            <button className="ng-say big" onClick={() => speak(q.w.reading || q.w.term)} aria-label="Play the word again">
+            <button className="ng-say big" onClick={() => speak(q.w)} aria-label="Play the word again">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" /><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" /></svg>
               Play again
             </button>
@@ -153,7 +182,7 @@ export default function PracticePage() {
             <p style={{ fontWeight: 600, color: 'var(--ink)', fontSize: q.kind === 'meaning' || q.kind === 'reading' ? '2.2rem' : '1.4rem', lineHeight: 1.3, margin: '14px 0 4px' }}>
               {q.q}
               {q.kind === 'meaning' && (
-                <button className="ng-say" onClick={() => speak(q.w.reading || q.w.term)} aria-label="Listen">
+                <button className="ng-say" onClick={() => speak(q.w)} aria-label="Listen">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" /><path d="M15.5 8.5a5 5 0 0 1 0 7" /></svg>
                 </button>
               )}
@@ -178,7 +207,7 @@ export default function PracticePage() {
           }) : (
             <form onSubmit={e => { e.preventDefault(); if (typed.trim()) answer(typed) }}
               style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
-              <input ref={input} className="ng-input" style={{ flex: 1, minWidth: 0, fontSize: 18 }} value={typed}
+              <input ref={input} className="ng-input" style={{ flex: 1, minWidth: 0, fontSize: 18 }} value={picked ? picked.choice : typed}
                 disabled={picked !== null} onChange={e => setTyped(e.target.value)} aria-label="Your answer"
                 autoComplete="off" autoCapitalize="off" spellCheck={false} lang="ja" />
               <button className="ng-btn" disabled={picked !== null}>Check</button>
@@ -192,7 +221,7 @@ export default function PracticePage() {
                 border: '1px solid ' + (picked.right ? '#bbf7d0' : '#fecdd3') }}>
                 <strong style={{ color: picked.right ? '#15803d' : 'var(--shu)' }}>{picked.right ? '○ ' : '✕ '}</strong>
                 <span style={{ fontFamily: 'var(--read)' }}>{q.w.term}</span>
-                <button className="ng-say" onClick={() => speak(q.w.reading || q.w.term)} aria-label="Listen">
+                <button className="ng-say" onClick={() => speak(q.w)} aria-label="Listen">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" /><path d="M15.5 8.5a5 5 0 0 1 0 7" /></svg>
                 </button>
                 {q.w.reading ? `（${q.w.reading}）` : ''}　{q.w.meaning}
