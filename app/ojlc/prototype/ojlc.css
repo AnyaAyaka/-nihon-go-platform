@@ -63,3 +63,9 @@
 .oj-btn.rec { background: #B3261E; border-color: #B3261E; color: #fff; }
 .oj-btn.rec::before { content: ''; display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #fff; margin-right: 8px; vertical-align: 1px; }
 .oj-how { padding-left: 1.3em; line-height: 1.7; } .oj-how li { margin-bottom: 6px; }
+
+/* 何を話すか */
+.oj-say { border: 1px solid #D8D2C2; background: #FBF9F3; border-radius: 10px; padding: 12px 16px; margin: 12px 0; }
+.oj-say b { font-size: .95rem; }
+.oj-say-q { margin: 6px 0; font-weight: 600; }
+.oj-say ul { margin: 6px 0 0; padding-left: 1.2em; line-height: 1.6; }
