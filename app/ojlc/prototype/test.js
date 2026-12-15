@@ -137,6 +137,32 @@ const ext = blob => (blob.type.includes('mp4') ? 'm4a' : blob.type.includes('ogg
 
 /* ---------- 画面の部品 ---------- */
 
+// 何を話せばいいかを、録音の前から画面に出しておく（DET や TOEFL と同じく、問いの英訳と話すポイント）
+function WhatToSay({ kind, item, hideQuestion }) {
+  let title = 'What to say'
+  let lines = []
+  let q = null
+  if (kind === 'repeat') {
+    lines = ['Say the same Japanese sentence that you heard.', 'Try to say every word, in the same order.']
+  } else if (kind === 'picture') {
+    q = item.english
+    lines = ['Say who is in the picture and what they are doing.', 'Say what you think will happen next, and why.', 'Try to speak for about 1 minute.']
+  } else if (item.scenario) {
+    lines = [...(item.points || []), 'Try to speak for about 30 seconds.']
+    title = 'What to include'
+  } else {
+    q = item.english
+    lines = ['Answer the question in Japanese.', 'Give a reason or an example.', 'Try to speak for about 20 to 30 seconds.']
+  }
+  return (
+    <div className="oj-say">
+      <b>{title}</b>
+      {q && !hideQuestion && <p className="oj-say-q">Question: {q}</p>}
+      <ul>{lines.map((l, i) => <li key={i}>{l}</li>)}</ul>
+    </div>
+  )
+}
+
 // 話す問題の流れを、いつも上に出しておく。今どこか、次に何が来るかが分かるように
 function Steps({ kind, scenario, phase }) {
   const list = kind === 'repeat' ? [['listen', 'Listen'], ['wait', 'Get ready'], ['record', 'Repeat']]
@@ -195,8 +221,11 @@ function SpeakItem({ item, kind, heading, stream, onDone }) {
     }
 
     ;(async () => {
-      await sleep(900)
-      if (!live) return
+      // いきなり音が出ないように、問題を読む時間をとる（3秒。ボタンで早めに始められる）
+      if (!item.scenario) {
+        setPhase('ready')
+        if (!(await waitOrPress(3))) return
+      }
 
       if (kind === 'picture') {
         setPhase('listen'); setLeft(null); setRatio(null)
@@ -247,7 +276,7 @@ function SpeakItem({ item, kind, heading, stream, onDone }) {
   }, [])
 
   const label = {
-    ready: 'Get ready',
+    ready: 'Read the instructions. The audio plays in',
     listen: 'Listen',
     view: 'Look at the picture. Recording starts in',
     think: item.scenario ? 'Read and think. Recording starts in' : 'Think. Recording starts in',
@@ -271,9 +300,16 @@ function SpeakItem({ item, kind, heading, stream, onDone }) {
       <Phase
         kind={phase === 'record' ? 'record' : phase === 'listen' ? 'listen' : ''}
         label={label}
-        left={phase === 'think' || phase === 'record' || phase === 'view' || phase === 'wait' ? left : null}
+        left={phase === 'ready' || phase === 'think' || phase === 'record' || phase === 'view' || phase === 'wait' ? left : null}
         ratio={phase === 'record' ? ratio : null}
       />
+      {phase !== 'done' && <WhatToSay kind={kind} item={item} hideQuestion={phase === 'ready' || phase === 'listen'} />}
+      {phase === 'ready' && (
+        <div className="oj-row">
+          <button type="button" className="oj-btn" onClick={press}>Play the audio now</button>
+          <span className="oj-small">The audio plays only once.</span>
+        </div>
+      )}
       {(phase === 'wait' || phase === 'think' || phase === 'view') && (
         <div className="oj-row">
           <button type="button" className="oj-btn rec" onClick={press}>Start recording now</button>
@@ -313,9 +349,11 @@ function Options({ item, value, onPick }) {
 
 /* 聞くパートの1問。音声は1回だけ。終わってから制限時間が動く */
 function ListenItem({ item, heading, onDone }) {
-  const [phase, setPhase] = useState('loading')   // loading | blocked | playing | answer | failed
+  const [phase, setPhase] = useState('pre')   // pre | loading | blocked | playing | answer | failed
   const [value, setValue] = useState(null)
   const [left, setLeft] = useState(item.answerSeconds)
+  const [preLeft, setPreLeft] = useState(5)
+  const skipRef = useRef(false)
   const valueRef = useRef(null)
   const audioRef = useRef(null)
   const doneRef = useRef(false)
@@ -343,7 +381,13 @@ function ListenItem({ item, heading, onDone }) {
     a.onended = answerPhase
     a.onerror = () => { if (live) { failedRef.current = true; setPhase('failed'); answerPhase() } }
     a.onplaying = () => { if (live) setPhase('playing') }
-    a.play().catch(() => { if (live) setPhase('blocked') })
+    // 先に問いと選択肢を読む時間をとる（5秒。ボタンですぐ流せる）
+    ;(async () => {
+      await countdown(5, l => setPreLeft(l), () => live && !skipRef.current)
+      if (!live) return
+      setPhase('loading')
+      a.play().catch(() => { if (live) setPhase('blocked') })
+    })()
 
     return () => { live = false; a.pause(); a.onended = null; a.onerror = null }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -352,6 +396,15 @@ function ListenItem({ item, heading, onDone }) {
   return (
     <div className="oj-card">
       <h2>{heading}</h2>
+      {phase === 'pre' && (
+        <>
+          <Phase label="Read the question and the choices. The audio plays in" left={preLeft} />
+          <div className="oj-row" style={{ marginTop: 0, marginBottom: 12 }}>
+            <button type="button" className="oj-btn" onClick={() => { skipRef.current = true }}>Play the audio now</button>
+            <span className="oj-small">The audio plays only once.</span>
+          </div>
+        </>
+      )}
       {phase === 'blocked' && (
         <div className="oj-row" style={{ marginTop: 0, marginBottom: 12 }}>
           <button type="button" className="oj-btn" onClick={() => audioRef.current && audioRef.current.play()}>Play the audio</button>
@@ -449,6 +502,10 @@ function MicCheck({ stream, setStream, onDone, doneLabel = 'Yes, start the test'
   }
 
   const practice = async () => {
+    // 押してすぐ音が出ないように、3秒数えてから流す
+    setState('pre')
+    await countdown(3, l => setLeft(l), () => liveRef.current)
+    if (!liveRef.current) return
     setState('voice')
     await playPrompt(PRACTICE)
     if (!liveRef.current) return
@@ -488,9 +545,11 @@ function MicCheck({ stream, setStream, onDone, doneLabel = 'Yes, start the test'
               This device has no Japanese voice installed. The speaking questions may be read in the wrong voice. Chrome on a computer works best for this prototype.
             </div>
           )}
+          <p className="oj-small">Read the 3 steps above first. When you are ready, press the button.</p>
           <div className="oj-row"><button className="oj-btn" onClick={practice}>Start the practice</button></div>
         </>
       )}
+      {state === 'pre' && <Phase label="Get ready. The sentence plays in" left={left} />}
       {state === 'voice' && <Phase kind="listen" label="Listen" />}
       {state === 'wait' && <Phase label="Recording starts in" left={left} />}
       {state === 'record' && <Phase kind="record" label="Recording. Say the sentence now" left={left} />}

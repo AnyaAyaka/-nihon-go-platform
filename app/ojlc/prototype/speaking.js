@@ -20,15 +20,15 @@ export const REPEAT = [
 ]
 
 export const ASK = [
-  { id: 'S06', audio: A('S06'), text: '休みの日は、たいてい何をしていますか。', thinkSec: 5, recordSec: 30 },
-  { id: 'S07', audio: A('S07'), text: '最近行った場所の中で、一番よかった所はどこですか。どうしてですか。', thinkSec: 5, recordSec: 30 },
-  { id: 'S08', audio: A('S08'), text: '家で仕事をするのと、会社に行って仕事をするのと、どちらがいいと思いますか。理由も話してください。', thinkSec: 5, recordSec: 30 },
+  { id: 'S06', audio: A('S06'), text: '休みの日は、たいてい何をしていますか。', english: 'What do you usually do on your days off?', thinkSec: 5, recordSec: 30 },
+  { id: 'S07', audio: A('S07'), text: '最近行った場所の中で、一番よかった所はどこですか。どうしてですか。', english: 'Of the places you went to recently, which was the best? Why?', thinkSec: 5, recordSec: 30 },
+  { id: 'S08', audio: A('S08'), text: '家で仕事をするのと、会社に行って仕事をするのと、どちらがいいと思いますか。理由も話してください。', english: 'Which is better: working from home, or going to the office to work? Give your reasons.', thinkSec: 5, recordSec: 30 },
   {
-    id: 'S09', thinkSec: 10, recordSec: 45,
+    id: 'S09', thinkSec: 10, recordSec: 45, points: ['Say that you need to go to the hospital tomorrow morning', 'Ask if you can take the morning off', 'Use polite Japanese, because you are talking to your boss'],
     scenario: 'You are talking to your boss at work. You need to go to the hospital tomorrow morning, so you want to take the morning off. Ask your boss.'
   },
   {
-    id: 'S10', thinkSec: 10, recordSec: 45,
+    id: 'S10', thinkSec: 10, recordSec: 45, points: ['Thank your friend for inviting you', 'Say that you cannot go that day, and why', 'Suggest another day', 'Use casual Japanese, because this is a close friend'],
     scenario: 'You are talking to a close friend. Your friend invited you to see a film this weekend, but you cannot go that day. Say no, and suggest another day.'
   }
 ]
@@ -50,15 +50,15 @@ export const REPEAT_B = [
 ]
 
 export const ASK_B = [
-  { id: 'S17', audio: A('S17'), text: 'あなたの国で人気がある食べ物について、教えてください。', thinkSec: 5, recordSec: 30 },
-  { id: 'S18', audio: A('S18'), text: '今までで一番大変だった仕事や勉強は何ですか。どうやって乗り越えましたか。', thinkSec: 5, recordSec: 30 },
-  { id: 'S19', audio: A('S19'), text: '子どもがスマートフォンを持つことについて、どう思いますか。理由も話してください。', thinkSec: 5, recordSec: 30 },
+  { id: 'S17', audio: A('S17'), text: 'あなたの国で人気がある食べ物について、教えてください。', english: 'Tell me about a popular food in your country.', thinkSec: 5, recordSec: 30 },
+  { id: 'S18', audio: A('S18'), text: '今までで一番大変だった仕事や勉強は何ですか。どうやって乗り越えましたか。', english: 'What was the hardest job or study you have ever done? How did you get through it?', thinkSec: 5, recordSec: 30 },
+  { id: 'S19', audio: A('S19'), text: '子どもがスマートフォンを持つことについて、どう思いますか。理由も話してください。', english: 'What do you think about children having smartphones? Give your reasons.', thinkSec: 5, recordSec: 30 },
   {
-    id: 'S20', thinkSec: 10, recordSec: 45,
+    id: 'S20', thinkSec: 10, recordSec: 45, points: ['Say which room you are in', 'Explain that the air conditioner is not working', 'Ask them to fix it, or to give you another room', 'Use polite Japanese'],
     scenario: 'You are at the front desk of a hotel. The air conditioner in your room is not working. Explain the problem and ask the staff to do something about it.'
   },
   {
-    id: 'S21', thinkSec: 10, recordSec: 45,
+    id: 'S21', thinkSec: 10, recordSec: 45, points: ['Say that you broke the umbrella', 'Apologise', 'Offer to buy a new one, or to pay for it', 'Use polite Japanese, because this person is older than you'],
     scenario: 'You are talking to a colleague who is older than you. Last week you borrowed their umbrella, and you broke it by accident. Apologise, and offer to do something about it.'
   }
 ]

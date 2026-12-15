@@ -25,7 +25,7 @@ export const TRY = {
       'When recording starts, you hear a beep and the box turns red. Answer in Japanese. Say as much as you can.',
       'Press "I have finished" when you finish.'
     ],
-    item: { id: 'P02', audio: A('P02'), text: '好きな食べ物は何ですか。どうしてですか。', thinkSec: 5, recordSec: 20 }
+    item: { id: 'P02', audio: A('P02'), text: '好きな食べ物は何ですか。どうしてですか。', english: 'What is your favourite food? Why?', thinkSec: 5, recordSec: 20 }
   },
   scenario: {
     kind: 'ask',
@@ -38,7 +38,8 @@ export const TRY = {
     ],
     item: {
       id: 'P03', thinkSec: 10, recordSec: 30,
-      scenario: 'You are in a shop. You want to buy a bag, but you want a smaller one. Ask the shop assistant.'
+      scenario: 'You are in a shop. You want to buy a bag, but you want a smaller one. Ask the shop assistant.',
+      points: ['Say that you like this bag', 'Ask if they have a smaller one', 'Use polite Japanese, because this is a shop']
     }
   },
   picture: {
