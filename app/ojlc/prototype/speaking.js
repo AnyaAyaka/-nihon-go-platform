@@ -69,8 +69,40 @@ export const PICTURE_B = {
   english: 'What is happening in this picture? What do you think will happen next?'
 }
 
+/* C組（12/16） */
+export const REPEAT_C = [
+  { id: 'S23', audio: A('S23'), level: '初級', text: '毎日、駅まで自転車で行って、そこから電車に乗ります。', recordSec: 9 },
+  { id: 'S24', audio: A('S24'), level: '中級', text: '天気がよければ、明日は友達と山に登る予定です。', recordSec: 9 },
+  { id: 'S25', audio: A('S25'), level: '中級', text: '先週買ったシャツが小さかったので、取り替えてもらいました。', recordSec: 9 },
+  { id: 'S26', audio: A('S26'), level: '上級', text: 'お忙しいところ恐れ入りますが、来週の打ち合わせの日程を変更していただけないでしょうか。', recordSec: 13 },
+  { id: 'S27', audio: A('S27'), level: '上級', text: 'この件につきましては、担当の者に確認したうえで、改めてご連絡いたします。', recordSec: 12 }
+]
+
+export const ASK_C = [
+  { id: 'S28', audio: A('S28'), text: '最近、新しく始めたことはありますか。どうして始めましたか。', english: 'Have you started anything new recently? Why did you start it?', thinkSec: 5, recordSec: 30 },
+  { id: 'S29', audio: A('S29'), text: 'あなたの町で、旅行者におすすめしたい場所はどこですか。どうしてですか。', english: 'In your town, which place would you recommend to tourists? Why?', thinkSec: 5, recordSec: 30 },
+  { id: 'S30', audio: A('S30'), text: '大きい町に住むのと、小さい町に住むのと、どちらがいいと思いますか。理由も話してください。', english: 'Which is better: living in a big town, or living in a small town? Give your reasons.', thinkSec: 5, recordSec: 30 },
+  {
+    id: 'S31', thinkSec: 10, recordSec: 45,
+    points: ['Say that your food has not come', 'Say how long you have been waiting', 'Ask them to check your order', 'Use polite Japanese'],
+    scenario: 'You are at a restaurant. You ordered your food 30 minutes ago, but it has not come yet. Talk to the staff.'
+  },
+  {
+    id: 'S32', thinkSec: 10, recordSec: 45,
+    points: ['Thank your friend for inviting you', 'Say that you have a cold and cannot go', 'Apologise', 'Suggest meeting another time', 'Use casual Japanese, because this is a close friend'],
+    scenario: 'A close Japanese friend invited you to their home for dinner tomorrow, but you have a cold. Call your friend.'
+  }
+]
+
+export const PICTURE_C = {
+  id: 'S33', audio: A('S11'), image: '/ojlc/supermarket.svg', alt: 'A scene at a supermarket checkout', viewSec: 10, recordSec: 60,
+  text: 'この絵で何が起きていますか。このあと、どうなると思いますか。',
+  english: 'What is happening in this picture? What do you think will happen next?'
+}
+
 // 組ごとの話す問題。聞く・読むと同じ組（A なら A）を出す
 export const SPEAKING_FORMS = {
   A: { REPEAT, ASK, PICTURE },
-  B: { REPEAT: REPEAT_B, ASK: ASK_B, PICTURE: PICTURE_B }
+  B: { REPEAT: REPEAT_B, ASK: ASK_B, PICTURE: PICTURE_B },
+  C: { REPEAT: REPEAT_C, ASK: ASK_C, PICTURE: PICTURE_C }
 }
