@@ -227,6 +227,11 @@ export default function MyWorkPage() {
           </div>
         </div>
         <Reminder />
+
+        <a className="td-tile" href="https://nihongo-world.com/lesson/" style={{ marginTop: 22, background: '#1e293b', color: '#fff', border: 0 }}>
+          <i style={{ background: 'rgba(251,113,133,.18)', color: '#fda4af' }}><Icon d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5c1.2-3.6 4-5.5 7.5-5.5s6.3 1.9 7.5 5.5" /></i>
+          <span>Learn with a teacher<small style={{ color: '#cbd5e1' }}>Lessons online or in London and Manchester, all teachers raised in Japan</small></span>
+        </a>
       </div>
     </div>
   )
@@ -293,6 +298,11 @@ export default function MyWorkPage() {
         <Tiles />
 
         <Reminder />
+
+        <a className="td-tile" href="https://nihongo-world.com/lesson/" style={{ marginTop: 22, background: '#1e293b', color: '#fff', border: 0 }}>
+          <i style={{ background: 'rgba(251,113,133,.18)', color: '#fda4af' }}><Icon d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5c1.2-3.6 4-5.5 7.5-5.5s6.3 1.9 7.5 5.5" /></i>
+          <span>Learn with a teacher<small style={{ color: '#cbd5e1' }}>Lessons online or in London and Manchester, all teachers raised in Japan</small></span>
+        </a>
 
         {history.length > 0 && (
           <>
