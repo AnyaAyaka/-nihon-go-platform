@@ -569,14 +569,14 @@ function MicCheck({ stream, setStream, onDone, doneLabel = 'Yes, start the test'
 
 /* ---------- 結果 ---------- */
 
-function Result({ answers, recordings, saving, uploads, onRetry }) {
+function Result({ answers, recordings, saving, uploads, onRetry, attemptId }) {
   const mark = list => list.map(it => {
     const a = answers[it.id]
     return { it, value: a ? a.value : null, ok: !!a && a.value === it.answer, failed: !!(a && a.audioFailed) }
   })
   const lis = mark(LISTENING)
   const rea = mark(READING)
-  const pts = rows => Math.round(rows.filter(r => r.ok).length * 2.5 * 10) / 10
+  const pts = rows => Math.round(rows.filter(r => r.ok).length / rows.length * 25 * 10) / 10
   const speakingItems = [...REPEAT, ...ASK, PICTURE]
 
   const table = (title, rows) => (
@@ -602,6 +602,9 @@ function Result({ answers, recordings, saving, uploads, onRetry }) {
     <div className="oj-card">
       <h1>Prototype result</h1>
       <p className="oj-small">Listening and reading are scored now. Speaking is scored by a teacher from the recordings below. The total score and level come after that.</p>
+      {attemptId && saving !== 'off' && (
+        <p>Your certificate will be on this page when a teacher has scored your speaking: <a href={`/ojlc/certificate/${attemptId}`}>/ojlc/certificate/{attemptId.slice(0, 8)}</a></p>
+      )}
       <p>
         <span className="oj-big">{pts(lis) + pts(rea)}</span> / 50 points for listening and reading
       </p>
@@ -814,7 +817,8 @@ export default function OjlcTest({ mode = 'test' }) {
   const uploadedCount = Object.values(uploads).filter(v => v === 'ok').length
   useEffect(() => {
     if (step.type !== 'result' || !attemptRef.current) return
-    const points = list => list.filter(it => answers[it.id] && answers[it.id].value === it.answer).length * 2.5
+    // 聞く・読むはそれぞれ25点満点。問題数が違っても25点にそろえる
+    const points = list => Math.round(list.filter(it => answers[it.id] && answers[it.id].value === it.answer).length / list.length * 25 * 10) / 10
     const plain = {}
     for (const k of Object.keys(answers)) plain[k] = { value: answers[k].value, audioFailed: !!answers[k].audioFailed }
     supabase.from('ojlc_attempts').update({
@@ -969,7 +973,7 @@ export default function OjlcTest({ mode = 'test' }) {
 
         {step.type === 'read' && <ReadItem key={step.item.id} item={step.item} heading={step.heading} onDone={saveAnswer} onTime={setTime} />}
 
-        {step.type === 'result' && <Result answers={answers} recordings={recordings} saving={saving} uploads={uploads} onRetry={retryUploads} />}
+        {step.type === 'result' && <Result answers={answers} recordings={recordings} saving={saving} uploads={uploads} onRetry={retryUploads} attemptId={attemptRef.current} />}
       </div>
     </div>
   )
