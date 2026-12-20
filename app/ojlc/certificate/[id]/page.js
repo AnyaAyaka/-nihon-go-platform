@@ -97,8 +97,7 @@ export default function OjlcCertificatePage() {
               <div className="cert">
                 <div className="cert-top">
                   <div className="cert-brand">
-                    <img src="/logo-mark.svg" alt="" />
-                    <span>Nihon GO! World</span>
+                    <img src="/icon-512.png" alt="Nihon GO! World" />
                   </div>
                   <dl className="cert-meta">
                     <div><dt>Certificate no.</dt><dd>{certNo}</dd></div>
