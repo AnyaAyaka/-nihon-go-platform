@@ -8,7 +8,7 @@
 }
 .cert-top { display: flex; justify-content: space-between; align-items: flex-start; padding-bottom: 18px; border-bottom: 1px solid var(--c-line); }
 .cert-brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: .02em; }
-.cert-brand img { width: 34px; height: 34px; }
+.cert-brand img { width: 64px; height: 64px; border-radius: 6px; }
 .cert-meta { display: flex; gap: 28px; margin: 0; }
 .cert-meta div { text-align: right; }
 .cert-meta dt { font-size: .68rem; letter-spacing: .14em; text-transform: uppercase; color: var(--c-sub); }
@@ -52,6 +52,6 @@
   .cert-noprint { display: none !important; }
   body, .ng, .oj { background: #fff !important; min-height: 0 !important; }
   .oj-main { padding: 0 !important; margin: 0 !important; max-width: none !important; }
-  .cert { break-inside: avoid; zoom: 0.9; max-width: none; }
+  .cert { break-inside: avoid; zoom: 0.84; max-width: none; }
   .cert, .cert * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
