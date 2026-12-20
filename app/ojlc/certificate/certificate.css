@@ -1,5 +1,9 @@
 /* OJLC 証明書。画面でも印刷（PDF）でも同じ見た目になるようにする */
-.cert { background: #fff; border: 1px solid #D8D2C2; padding: 14px; max-width: 900px; margin: 0 auto; }
+.cert { background: #fff; border: 1px solid #D8D2C2; padding: 14px; max-width: 900px; margin: 0 auto;
+  background-image: repeating-linear-gradient(45deg, rgba(31,42,51,.035) 0 1px, transparent 1px 9px), repeating-linear-gradient(-45deg, rgba(31,42,51,.035) 0 1px, transparent 1px 9px); }
+.cert-in { position: relative; background: #fff; }
+.cert-in::before { content: ''; position: absolute; inset: 6px; border: 1px solid #C9A646; pointer-events: none; }
+.cert-in::after { content: 'OJLC'; position: absolute; left: 50%; top: 52%; transform: translate(-50%, -50%) rotate(-18deg); font-size: 9rem; font-weight: 900; color: rgba(31,42,51,.025); letter-spacing: .1em; pointer-events: none; }
 .cert-in { border: 3px double #1F2A33; padding: 40px 48px 28px; text-align: center; }
 .cert-org { letter-spacing: .2em; text-transform: uppercase; font-size: .8rem; color: #8A8474; margin: 0; }
 .cert-title { font-size: 1.9rem; margin: 6px 0 22px; color: #1F2A33; }
@@ -12,6 +16,12 @@
 .cert-scores th, .cert-scores td { padding: 6px 18px; border-bottom: 1px solid #EEE9DC; text-align: left; }
 .cert-scores td { text-align: right; font-variant-numeric: tabular-nums; }
 .cert-total th, .cert-total td { font-weight: 700; border-bottom: 2px solid #1F2A33; }
+.cert-sign { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 18px; padding: 0 10px; }
+.cert-sign-box { width: 30%; display: flex; flex-direction: column; align-items: center; font-size: .75rem; color: #4A4538; }
+.cert-sign-line { width: 100%; height: 76px; border-bottom: 1px solid #1F2A33; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 4px; }
+.cert-date { font-weight: 600; font-size: .95rem; color: #1F2A33; padding-bottom: 6px; }
+.cert-seal { width: 118px; height: 118px; filter: drop-shadow(0 2px 2px rgba(0,0,0,.18)); }
+.cert-hanko { width: 64px; height: 64px; margin-bottom: 4px; opacity: .9; transform: rotate(-4deg); }
 .cert-note { font-size: .8rem; color: #8A8474; margin: 14px 0 0; }
 .cert-foot { display: flex; justify-content: space-between; margin-top: 26px; font-size: .78rem; color: #8A8474; }
 
@@ -22,12 +32,15 @@
   .cert { border: none; padding: 0; max-width: none; }
   body, .ng, .oj { background: #fff !important; min-height: 0 !important; }
   .oj-main { margin: 0 !important; }
-  .cert { break-inside: avoid; zoom: 0.82; }
+  .cert { break-inside: avoid; zoom: 0.72; }
   .cert-in { padding: 22px 40px 16px; }
   .cert-title { font-size: 1.6rem; margin: 4px 0 12px; }
   .cert-name { font-size: 1.5rem; margin: 4px 0 6px; }
   .cert-level { font-size: 2.2rem; margin: 6px 0 0; }
   .cert-can { margin: 4px auto 10px; }
   .cert-scores th, .cert-scores td { padding: 4px 18px; }
-  .cert-foot { margin-top: 14px; }
+  .cert-foot { margin-top: 10px; }
+  .cert-sign { margin-top: 8px; }
+  .cert-seal { width: 140px; height: 140px; }
+  .cert, .cert-in, .cert-seal { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
