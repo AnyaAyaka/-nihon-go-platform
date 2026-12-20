@@ -1,0 +1,33 @@
+/* OJLC 証明書。画面でも印刷（PDF）でも同じ見た目になるようにする */
+.cert { background: #fff; border: 1px solid #D8D2C2; padding: 14px; max-width: 900px; margin: 0 auto; }
+.cert-in { border: 3px double #1F2A33; padding: 40px 48px 28px; text-align: center; }
+.cert-org { letter-spacing: .2em; text-transform: uppercase; font-size: .8rem; color: #8A8474; margin: 0; }
+.cert-title { font-size: 1.9rem; margin: 6px 0 22px; color: #1F2A33; }
+.cert-line { margin: 4px 0; color: #4A4538; }
+.cert-name { font-size: 1.7rem; font-weight: 700; margin: 6px 0 10px; border-bottom: 1px solid #D8D2C2; display: inline-block; padding: 0 24px 6px; }
+.cert-level { font-size: 2.6rem; font-weight: 800; color: #B3261E; margin: 10px 0 2px; }
+.cert-level span { display: block; font-size: 1.1rem; font-weight: 600; color: #1F2A33; letter-spacing: .05em; }
+.cert-can { max-width: 560px; margin: 8px auto 18px; color: #4A4538; }
+.cert-scores { margin: 0 auto; border-collapse: collapse; min-width: 300px; }
+.cert-scores th, .cert-scores td { padding: 6px 18px; border-bottom: 1px solid #EEE9DC; text-align: left; }
+.cert-scores td { text-align: right; font-variant-numeric: tabular-nums; }
+.cert-total th, .cert-total td { font-weight: 700; border-bottom: 2px solid #1F2A33; }
+.cert-note { font-size: .8rem; color: #8A8474; margin: 14px 0 0; }
+.cert-foot { display: flex; justify-content: space-between; margin-top: 26px; font-size: .78rem; color: #8A8474; }
+
+@media print {
+  @page { size: A4 landscape; margin: 12mm; }
+  .cert-noprint { display: none !important; }
+  .oj-main { padding: 0 !important; max-width: none !important; }
+  .cert { border: none; padding: 0; max-width: none; }
+  body, .ng, .oj { background: #fff !important; min-height: 0 !important; }
+  .oj-main { margin: 0 !important; }
+  .cert { break-inside: avoid; zoom: 0.82; }
+  .cert-in { padding: 22px 40px 16px; }
+  .cert-title { font-size: 1.6rem; margin: 4px 0 12px; }
+  .cert-name { font-size: 1.5rem; margin: 4px 0 6px; }
+  .cert-level { font-size: 2.2rem; margin: 6px 0 0; }
+  .cert-can { margin: 4px auto 10px; }
+  .cert-scores th, .cert-scores td { padding: 4px 18px; }
+  .cert-foot { margin-top: 14px; }
+}
