@@ -11,6 +11,48 @@ import '../../prototype/ojlc.css'
 import '../certificate.css'
 import { formOf, speakingFromRaters, overall, LEVEL_INFO } from '../../prototype/scoring'
 
+// 金の丸い認定シール（縁はギザギザ、中に OJLC と CERTIFIED）
+function GoldSeal({ level }) {
+  const teeth = Array.from({ length: 48 }, (_, i) => {
+    const a = (i / 48) * Math.PI * 2
+    const r = i % 2 ? 58 : 64
+    return `${(70 + r * Math.cos(a)).toFixed(1)},${(70 + r * Math.sin(a)).toFixed(1)}`
+  }).join(' ')
+  return (
+    <svg className="cert-seal" viewBox="0 0 140 140" aria-hidden="true">
+      <defs>
+        <radialGradient id="g" cx="40%" cy="35%" r="70%">
+          <stop offset="0" stopColor="#F6E3A1" />
+          <stop offset=".6" stopColor="#D4AF37" />
+          <stop offset="1" stopColor="#A07C1C" />
+        </radialGradient>
+        <path id="arc" d="M 70 70 m -40 0 a 40 40 0 1 1 80 0" />
+        <path id="arc2" d="M 70 70 m -40 0 a 40 40 0 0 0 80 0" />
+      </defs>
+      <polygon points={teeth} fill="url(#g)" />
+      <circle cx="70" cy="70" r="52" fill="none" stroke="#8A6A12" strokeWidth="1.5" />
+      <circle cx="70" cy="70" r="47" fill="none" stroke="#8A6A12" strokeWidth=".8" />
+      <text fontSize="8.5" fontWeight="700" fill="#5E4708" letterSpacing="1.6"><textPath href="#arc" startOffset="50%" textAnchor="middle">NIHON GO! WORLD</textPath></text>
+      <text fontSize="8" fontWeight="700" fill="#5E4708" letterSpacing="2"><textPath href="#arc2" startOffset="50%" textAnchor="middle" dominantBaseline="hanging">CERTIFIED</textPath></text>
+      <text x="70" y="66" textAnchor="middle" fontSize="17" fontWeight="800" fill="#5E4708">OJLC</text>
+      <text x="70" y="84" textAnchor="middle" fontSize="11" fontWeight="700" fill="#5E4708">LEVEL {level}</text>
+    </svg>
+  )
+}
+
+// 赤い角判（はんこ）。右の列から「能力認定」と読む
+function Hanko() {
+  return (
+    <svg className="cert-hanko" viewBox="0 0 80 80" aria-hidden="true">
+      <rect x="4" y="4" width="72" height="72" rx="6" fill="none" stroke="#C0322B" strokeWidth="4" />
+      <g fill="#C0322B" fontSize="27" fontWeight="700" textAnchor="middle" style={{ fontFamily: '"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Serif CJK JP","Noto Serif CJK SC",serif' }}>
+        <text x="56" y="36">能</text><text x="56" y="66">力</text>
+        <text x="25" y="36">認</text><text x="25" y="66">定</text>
+      </g>
+    </svg>
+  )
+}
+
 export default function OjlcCertificatePage() {
   const { id } = useParams()
   const [state, setState] = useState('loading')   // loading | guest | none | unfinished | pending | ready
@@ -91,9 +133,23 @@ export default function OjlcCertificatePage() {
                     </tbody>
                   </table>
                   {info.jlpt && <p className="cert-note">For reference, this level is similar to JLPT {info.jlpt}. OJLC is not connected with the JLPT.</p>}
+                  <div className="cert-sign">
+                    <div className="cert-sign-box">
+                      <GoldSeal level={result.all.level} />
+                    </div>
+                    <div className="cert-sign-box">
+                      <div className="cert-sign-line"><Hanko /></div>
+                      <span>Examinations Office</span>
+                      <span>Nihon GO! World</span>
+                    </div>
+                    <div className="cert-sign-box">
+                      <div className="cert-sign-line cert-date">{date}</div>
+                      <span>Date of issue</span>
+                    </div>
+                  </div>
                   <div className="cert-foot">
                     <span>Certificate no. {certNo}</span>
-                    <span>Issued by Nihon GO! World, A-Digital Works Ltd</span>
+                    <span>Nihon GO! World is run by A-Digital Works Ltd, United Kingdom</span>
                   </div>
                 </div>
               </div>
