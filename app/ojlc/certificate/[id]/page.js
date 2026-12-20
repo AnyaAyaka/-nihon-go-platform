@@ -11,44 +11,23 @@ import '../../prototype/ojlc.css'
 import '../certificate.css'
 import { formOf, speakingFromRaters, overall, LEVEL_INFO } from '../../prototype/scoring'
 
-// 金の丸い認定シール（縁はギザギザ、中に OJLC と CERTIFIED）
-function GoldSeal({ level }) {
-  const teeth = Array.from({ length: 48 }, (_, i) => {
-    const a = (i / 48) * Math.PI * 2
-    const r = i % 2 ? 58 : 64
-    return `${(70 + r * Math.cos(a)).toFixed(1)},${(70 + r * Math.sin(a)).toFixed(1)}`
-  }).join(' ')
+// 紙幣のような細い線の模様（ギロシェ）。偽造防止の印刷によくある地紋を、薄く敷く
+function Guilloche({ size = 360 }) {
+  const c = size / 2
+  const paths = []
+  for (let k = 0; k < 7; k++) {
+    const R = c * 0.62, r = c * (0.1 + k * 0.035), d = c * 0.3
+    let p = ''
+    for (let t = 0; t <= Math.PI * 2 * 9 + 0.01; t += 0.02) {
+      const x = c + (R - r) * Math.cos(t) + d * Math.cos(((R - r) / r) * t)
+      const y = c + (R - r) * Math.sin(t) - d * Math.sin(((R - r) / r) * t)
+      p += (p ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1)
+    }
+    paths.push(p)
+  }
   return (
-    <svg className="cert-seal" viewBox="0 0 140 140" aria-hidden="true">
-      <defs>
-        <radialGradient id="g" cx="40%" cy="35%" r="70%">
-          <stop offset="0" stopColor="#F6E3A1" />
-          <stop offset=".6" stopColor="#D4AF37" />
-          <stop offset="1" stopColor="#A07C1C" />
-        </radialGradient>
-        <path id="arc" d="M 70 70 m -40 0 a 40 40 0 1 1 80 0" />
-        <path id="arc2" d="M 70 70 m -40 0 a 40 40 0 0 0 80 0" />
-      </defs>
-      <polygon points={teeth} fill="url(#g)" />
-      <circle cx="70" cy="70" r="52" fill="none" stroke="#8A6A12" strokeWidth="1.5" />
-      <circle cx="70" cy="70" r="47" fill="none" stroke="#8A6A12" strokeWidth=".8" />
-      <text fontSize="8.5" fontWeight="700" fill="#5E4708" letterSpacing="1.6"><textPath href="#arc" startOffset="50%" textAnchor="middle">NIHON GO! WORLD</textPath></text>
-      <text fontSize="8" fontWeight="700" fill="#5E4708" letterSpacing="2"><textPath href="#arc2" startOffset="50%" textAnchor="middle" dominantBaseline="hanging">CERTIFIED</textPath></text>
-      <text x="70" y="66" textAnchor="middle" fontSize="17" fontWeight="800" fill="#5E4708">OJLC</text>
-      <text x="70" y="84" textAnchor="middle" fontSize="11" fontWeight="700" fill="#5E4708">LEVEL {level}</text>
-    </svg>
-  )
-}
-
-// 赤い角判（はんこ）。右の列から「能力認定」と読む
-function Hanko() {
-  return (
-    <svg className="cert-hanko" viewBox="0 0 80 80" aria-hidden="true">
-      <rect x="4" y="4" width="72" height="72" rx="6" fill="none" stroke="#C0322B" strokeWidth="4" />
-      <g fill="#C0322B" fontSize="27" fontWeight="700" textAnchor="middle" style={{ fontFamily: '"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Serif CJK JP","Noto Serif CJK SC",serif' }}>
-        <text x="56" y="36">能</text><text x="56" y="66">力</text>
-        <text x="25" y="36">認</text><text x="25" y="66">定</text>
-      </g>
+    <svg className="cert-guilloche" viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
+      {paths.map((d, i) => <path key={i} d={d} fill="none" stroke="currentColor" strokeWidth=".35" />)}
     </svg>
   )
 }
@@ -116,41 +95,62 @@ export default function OjlcCertificatePage() {
                 <span className="oj-small">In the print window, choose "Save as PDF".</span>
               </div>
               <div className="cert">
-                <div className="cert-in">
-                  <p className="cert-org">Nihon GO! World</p>
-                  <h1 className="cert-title">Online Japanese Language Certificate</h1>
-                  <p className="cert-line">This is to certify that</p>
-                  <p className="cert-name">{row.taker_name || 'Test taker'}</p>
-                  <p className="cert-line">took the OJLC on {date} and reached</p>
-                  <p className="cert-level">Level {result.all.level}<span>{info.name}</span></p>
-                  <p className="cert-can">{info.can}</p>
-                  <table className="cert-scores">
-                    <tbody>
-                      <tr><th>Speaking</th><td>{result.sp.total} / 50</td></tr>
-                      <tr><th>Listening</th><td>{row.listening_points} / 25</td></tr>
-                      <tr><th>Reading</th><td>{row.reading_points} / 25</td></tr>
-                      <tr className="cert-total"><th>Total</th><td>{result.all.total} / 100</td></tr>
-                    </tbody>
-                  </table>
-                  {info.jlpt && <p className="cert-note">For reference, this level is similar to JLPT {info.jlpt}. OJLC is not connected with the JLPT.</p>}
+                <div className="cert-top">
+                  <div className="cert-brand">
+                    <img src="/logo-mark.svg" alt="" />
+                    <span>Nihon GO! World</span>
+                  </div>
+                  <dl className="cert-meta">
+                    <div><dt>Certificate no.</dt><dd>{certNo}</dd></div>
+                    <div><dt>Date of test</dt><dd>{date}</dd></div>
+                  </dl>
+                </div>
+
+                <h1 className="cert-title">Online Japanese Language Certificate</h1>
+                <p className="cert-title-ja">オンライン日本語能力認定証</p>
+
+                <p className="cert-label">Awarded to</p>
+                <p className="cert-name">{row.taker_name || 'Test taker'}</p>
+
+                <div className="cert-body">
+                  <div className="cert-level">
+                    <Guilloche />
+                    <p className="cert-label">OJLC level</p>
+                    <p className="cert-level-num">{result.all.level}</p>
+                    <p className="cert-level-name">{info.name}</p>
+                    <div className="cert-scale" aria-label={`Level ${result.all.level} of 6`}>
+                      {[1, 2, 3, 4, 5, 6].map(n => <span key={n} className={n <= result.all.level ? 'on' : ''} />)}
+                    </div>
+                    <div className="cert-scale-ends"><span>1</span><span>6</span></div>
+                  </div>
+
+                  <div className="cert-detail">
+                    <p className="cert-can">{info.can}</p>
+                    <table className="cert-scores">
+                      <tbody>
+                        {[['Speaking', result.sp.total, 50], ['Listening', row.listening_points, 25], ['Reading', row.reading_points, 25]].map(([k, v, max]) => (
+                          <tr key={k}>
+                            <th>{k}</th>
+                            <td className="cert-bar"><div><span style={{ width: `${Math.max(0, Math.min(100, (v / max) * 100))}%` }} /></div></td>
+                            <td className="cert-num">{v} / {max}</td>
+                          </tr>
+                        ))}
+                        <tr className="cert-total"><th>Total</th><td /><td className="cert-num">{result.all.total} / 100</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <div className="cert-bottom">
                   <div className="cert-sign">
-                    <div className="cert-sign-box">
-                      <GoldSeal level={result.all.level} />
-                    </div>
-                    <div className="cert-sign-box">
-                      <div className="cert-sign-line"><Hanko /></div>
-                      <span>Examinations Office</span>
-                      <span>Nihon GO! World</span>
-                    </div>
-                    <div className="cert-sign-box">
-                      <div className="cert-sign-line cert-date">{date}</div>
-                      <span>Date of issue</span>
-                    </div>
+                    <div className="cert-sign-line" />
+                    <span>Head of Assessment, Nihon GO! World</span>
                   </div>
-                  <div className="cert-foot">
-                    <span>Certificate no. {certNo}</span>
-                    <span>Nihon GO! World is run by A-Digital Works Ltd, United Kingdom</span>
-                  </div>
+                  <p className="cert-note">
+                    Speaking is scored by trained teachers from recordings. Listening and reading are scored automatically.
+                    {info.jlpt && ` For reference, this level is similar to JLPT ${info.jlpt}. OJLC is not connected with the JLPT.`}
+                    {' '}Nihon GO! World is run by A-Digital Works Ltd, United Kingdom.
+                  </p>
                 </div>
               </div>
             </>
