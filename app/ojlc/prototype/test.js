@@ -724,7 +724,10 @@ export default function OjlcTest({ mode = 'test' }) {
   const [formKey] = useState(() => chooseForm())
   const steps = useMemo(() => buildSteps(mode), [mode, formKey])
   const [tryResult, setTryResult] = useState(null)
-  const [gate, setGate] = useState('checking')   // checking | guest | denied | ok
+  const [gate, setGate] = useState('checking')   // checking | guest | used | ok
+  // 講師は何回でも受けられる。生徒は無料体験版として1人1回まで（最後まで終えた受験が1回あれば終わり）
+  const [isTeacher, setIsTeacher] = useState(false)
+  const [usedId, setUsedId] = useState(null)
   const [idx, setIdx] = useState(0)
   const [stream, setStream] = useState(null)
   const [answers, setAnswers] = useState({})
@@ -746,7 +749,11 @@ export default function OjlcTest({ mode = 'test' }) {
       if (!user) { setGate('guest'); return }
       userRef.current = user
       const { data } = await supabase.from('teachers').select('id').eq('user_id', user.id).maybeSingle()
-      setGate(data ? 'ok' : 'denied')
+      if (data) { setIsTeacher(true); setGate('ok'); return }
+      const { data: done } = await supabase.from('ojlc_attempts').select('id').eq('user_id', user.id)
+        .not('completed_at', 'is', null).order('completed_at', { ascending: false }).limit(1)
+      if (done && done.length) { setUsedId(done[0].id); setGate('used'); return }
+      setGate('ok')
     })()
   }, [])
 
@@ -836,10 +843,15 @@ export default function OjlcTest({ mode = 'test' }) {
       <div className="ng oj">
         <div className="oj-main">
           <div className="oj-card">
-            <h1>OJLC prototype</h1>
+            <h1>Online Japanese Language Certificate</h1>
             {gate === 'checking' && <p>Checking your account.</p>}
-            {gate === 'guest' && <p>This page is for Nihon GO! teachers. <a href="/auth">Sign in</a> with your teacher account, then open this page again.</p>}
-            {gate === 'denied' && <p>This page is for Nihon GO! teachers only.</p>}
+            {gate === 'guest' && <p>Please <a href="/auth">sign in</a> to your Nihon GO! account, then open this page again.</p>}
+            {gate === 'used' && (
+              <>
+                <p>You have already taken the free trial test. It can be taken once.</p>
+                <p><a href={`/ojlc/certificate/${usedId}`}>See your result</a></p>
+              </>
+            )}
           </div>
         </div>
       </div>
@@ -853,7 +865,7 @@ export default function OjlcTest({ mode = 'test' }) {
     <div className="ng oj">
       <div className="oj-bar">
         <div className="oj-bar-in">
-          <span><b>OJLC</b><span className="oj-tag">{isPractice ? 'PRACTICE' : 'PROTOTYPE'}</span></span>
+          <span><b>OJLC</b><span className="oj-tag">{isPractice ? 'PRACTICE' : isTeacher ? 'PROTOTYPE' : 'FREE TRIAL'}</span></span>
           <span>
             {step.part ? (step.n ? `${step.part} ${step.n}` : step.part) : ''}
             {time != null && <span className={'oj-timer' + (time <= 10 ? ' low' : '')}>{'  '}{Math.floor(time / 60)}:{String(time % 60).padStart(2, '0')}</span>}
@@ -881,12 +893,15 @@ export default function OjlcTest({ mode = 'test' }) {
         {step.type === 'intro' && !isPractice && (
           <div className="oj-card">
             <h1>Online Japanese Language Certificate</h1>
-            <p>This is a prototype for teachers. It is not the live test.</p>
+            {isTeacher
+              ? <p>This is a prototype for teachers. It is not the live test.</p>
+              : <p>This is the free trial version of the test. You can take it once. A teacher scores your speaking, and then your result appears on your result page.</p>}
             <ul>
-              <li>Speaking: {REPEAT.length + ASK.length + 1} questions, about 8 minutes</li>
-              <li>Listening: 10 questions, 10 to 15 minutes</li>
-              <li>Reading: 10 questions, up to 15 minutes</li>
+              <li>Speaking: {REPEAT.length + ASK.length + 1} questions, about 10 minutes</li>
+              <li>Listening: {LISTENING.length} questions, about 12 minutes</li>
+              <li>Reading: {READING.length} questions, up to 15 minutes</li>
             </ul>
+            <p>The whole test takes about 40 minutes. Please do it in one go.</p>
             <p>Use a quiet room and a computer with a microphone. Chrome works best.</p>
             <p>Every audio plays once. You cannot go back to an earlier question.</p>
             <p className="oj-small">Your voice is recorded and saved. Only you and Nihon GO! teachers can listen to it. It is used to score this test and to improve the test.</p>
