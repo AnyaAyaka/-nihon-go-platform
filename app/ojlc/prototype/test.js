@@ -600,7 +600,7 @@ function Result({ answers, recordings, saving, uploads, onRetry, attemptId }) {
 
   return (
     <div className="oj-card">
-      <h1>Prototype result</h1>
+      <h1>Your result</h1>
       <p className="oj-small">Listening and reading are scored now. Speaking is scored by a teacher from the recordings below. The total score and level come after that.</p>
       {attemptId && saving !== 'off' && (
         <p>Your certificate will be on this page when a teacher has scored your speaking: <a href={`/ojlc/certificate/${attemptId}`}>/ojlc/certificate/{attemptId.slice(0, 8)}</a></p>
@@ -690,6 +690,47 @@ function buildSteps(mode) {
 }
 
 /* 練習のふり返り。話す問題は自分の録音を聞ける。選ぶ問題は正解を出す */
+// テストの最後のアンケート。答えは ojlc_feedback に1回だけ保存
+function Feedback({ attemptId }) {
+  const [f, setF] = useState({ difficulty: '', jlpt: '', unclear: '', tech: '', other: '' })
+  const [state, setState] = useState('idle')   // idle | sending | done | failed
+  const set = k => e => setF({ ...f, [k]: e.target.value })
+  async function submit() {
+    setState('sending')
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) { setState('failed'); return }
+    const row = { attempt_id: attemptId, user_id: user.id }
+    for (const k of Object.keys(f)) row[k] = f[k].trim() || null
+    const { error } = await supabase.from('ojlc_feedback').insert(row)
+    setState(error && error.code !== '23505' ? 'failed' : 'done')
+  }
+  if (state === 'done') return <div className="oj-card"><h2>Thank you</h2><p>Thank you for your feedback. It helps us make the test better.</p></div>
+  const box = { font: 'inherit', padding: '8px 10px', border: '1px solid #B6AF9D', width: '100%', boxSizing: 'border-box' }
+  return (
+    <div className="oj-card">
+      <h2>Tell us what you thought</h2>
+      <p className="oj-small">This takes about 1 minute. Every question is optional.</p>
+      <p><b>How difficult was the test for you?</b><br />
+        {[['too_easy', 'Too easy'], ['about_right', 'About right'], ['too_hard', 'Too hard']].map(([v, l]) => (
+          <label key={v} style={{ marginRight: 16 }}><input type="radio" name="difficulty" value={v} checked={f.difficulty === v} onChange={set('difficulty')} /> {l}</label>
+        ))}
+      </p>
+      <p><label><b>Do you have a JLPT certificate?</b><br />
+        <select value={f.jlpt} onChange={set('jlpt')} style={{ ...box, width: 'auto' }}>
+          <option value="">Choose</option>
+          <option value="none">No</option>
+          {['N5', 'N4', 'N3', 'N2', 'N1'].map(n => <option key={n} value={n}>{n}</option>)}
+        </select></label>
+      </p>
+      <p><label><b>Was any question or instruction hard to understand?</b><br /><textarea rows={3} maxLength={2000} value={f.unclear} onChange={set('unclear')} style={box} /></label></p>
+      <p><label><b>Did you have any problems with the audio, microphone or page?</b><br /><textarea rows={3} maxLength={2000} value={f.tech} onChange={set('tech')} style={box} /></label></p>
+      <p><label><b>Anything else you would like to tell us?</b><br /><textarea rows={3} maxLength={2000} value={f.other} onChange={set('other')} style={box} /></label></p>
+      {state === 'failed' && <div className="oj-warn">Your feedback could not be sent. Please try again.</div>}
+      <div className="oj-row"><button className="oj-btn" disabled={state === 'sending'} onClick={submit}>{state === 'sending' ? 'Sending' : 'Send feedback'}</button></div>
+    </div>
+  )
+}
+
 function TryDone({ t, result, isPractice, last, onNext }) {
   const speaking = !t.item.skill
   const url = useMemo(() => (result && result.blob ? URL.createObjectURL(result.blob) : null), [result])
@@ -989,6 +1030,7 @@ export default function OjlcTest({ mode = 'test' }) {
         {step.type === 'read' && <ReadItem key={step.item.id} item={step.item} heading={step.heading} onDone={saveAnswer} onTime={setTime} />}
 
         {step.type === 'result' && <Result answers={answers} recordings={recordings} saving={saving} uploads={uploads} onRetry={retryUploads} attemptId={attemptRef.current} />}
+        {step.type === 'result' && attemptRef.current && saving !== 'off' && <Feedback attemptId={attemptRef.current} />}
       </div>
     </div>
   )

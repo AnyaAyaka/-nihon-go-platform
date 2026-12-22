@@ -124,12 +124,15 @@ export default function OjlcReviewPage() {
   const [myName, setMyName] = useState('')
   const [rows, setRows] = useState([])
   const [scored, setScored] = useState([])
+  const [feedback, setFeedback] = useState({})
   const [open, setOpen] = useState(null)
   const [urls, setUrls] = useState(null)
 
   const loadScores = async () => {
     const { data } = await supabase.from('ojlc_scores').select('*')
     setScored(data || [])
+    const { data: fb } = await supabase.from('ojlc_feedback').select('*')
+    setFeedback(Object.fromEntries((fb || []).map(f => [f.attempt_id, f])))
   }
 
   useEffect(() => {
@@ -184,6 +187,20 @@ export default function OjlcReviewPage() {
                   <button type="button" className="oj-btn ghost" style={{ padding: '4px 14px' }} onClick={() => show(r)}>{open === r.id ? '閉じる' : '聞いて採点する'}</button>
                   {forRow.length > 0 && <a className="oj-small" href={`/ojlc/certificate/${r.id}`}>証明書を見る</a>}
                 </div>
+                {feedback[r.id] && (() => {
+                  const f = feedback[r.id]
+                  const diff = { too_easy: '簡単すぎ', about_right: 'ちょうどいい', too_hard: '難しすぎ' }[f.difficulty]
+                  return (
+                    <div className="oj-small" style={{ background: '#F6F3EA', padding: '8px 12px', marginTop: 8 }}>
+                      <b>アンケート</b>
+                      {diff && <div>難しさ：{diff}</div>}
+                      {f.jlpt && <div>JLPT：{f.jlpt === 'none' ? 'なし' : f.jlpt}</div>}
+                      {f.unclear && <div>分かりにくかったところ：{f.unclear}</div>}
+                      {f.tech && <div>音声・マイクの問題：{f.tech}</div>}
+                      {f.other && <div>その他：{f.other}</div>}
+                    </div>
+                  )
+                })()}
                 {open === r.id && urls == null && <p className="oj-small">録音を読み込み中。</p>}
                 {open === r.id && urls != null && (
                   <ScoreForm row={r} me={me} myName={myName} urls={urls} others={forRow} onSaved={loadScores} />
