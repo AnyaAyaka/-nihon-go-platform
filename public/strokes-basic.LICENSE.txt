@@ -1,0 +1,1 @@
+strokes-basic.json: stroke paths extracted from KanjiVG (https://kanjivg.tagaini.net), (c) Ulrich Apel, CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0/). This extracted data is shared under the same licence.
