@@ -1,0 +1,33 @@
+/* 文字の練習 */
+.ng-pad { display: block; width: 100%; max-width: 340px; aspect-ratio: 1; margin: 14px auto 0; background: #fff; border: 1px solid #cbd5e1;
+  border-radius: 16px; touch-action: none; cursor: crosshair; -webkit-user-select: none; user-select: none; }
+.ng-pad path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.ng-draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: ngDraw .55s ease-out forwards; }
+@keyframes ngDraw { to { stroke-dashoffset: 0; } }
+.ng-padbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; max-width: 340px; min-height: 52px; margin: 6px auto 0; font-size: 14px; line-height: 1.4; color: var(--ink-2); }
+.ng-padbar .ng-mini { flex: none; }
+.ng-sets { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 12px; }
+.ng-set { font: inherit; text-align: left; cursor: pointer; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; color: var(--ink); min-height: 72px; }
+.ng-set b { display: block; font-family: var(--read); font-size: 18px; line-height: 1.35; }
+.ng-set small { color: var(--muted); font-size: 13px; }
+.ng-seg { display: flex; gap: 6px; margin-bottom: 14px; }
+.ng-seg button { flex: 1; font: inherit; font-weight: 700; font-size: 15px; min-height: 46px; border-radius: 12px; border: 1px solid var(--line); background: #fff; color: var(--muted); cursor: pointer; }
+.ng-seg button[aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.ng-modes { display: grid; gap: 10px; }
+.ng-mode { font: inherit; display: flex; gap: 14px; align-items: center; width: 100%; text-align: left; cursor: pointer; background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; color: var(--ink); }
+.ng-mode i { flex: none; font: 800 17px/40px var(--ui); width: 40px; height: 40px; text-align: center; border-radius: 12px; background: var(--shu-soft); color: var(--shu-dark); }
+.ng-mode b { display: block; font-size: 17px; line-height: 1.4; }
+.ng-mode small { display: block; color: var(--muted); font-size: 14px; line-height: 1.45; }
+.ng-chars { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+.ng-chars button { font: 500 26px/1.2 var(--read); color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 8px 6px 6px; min-width: 58px; cursor: pointer; }
+.ng-chars small { display: block; font: 500 12px/1.4 var(--ui); color: var(--muted); max-width: 84px; }
+.ng-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+.ng-opts button { font: 600 18px/1.3 var(--ui); min-height: 68px; border-radius: 14px; border: 1px solid #cbd5e1; background: #fff; color: var(--ink); cursor: pointer; padding: 8px; }
+.ng-opts.big button { font: 500 34px/1.2 var(--read); }
+.ng-opts button.ok { background: #f0fdf4; border-color: #15803d; }
+.ng-opts button.no { background: var(--shu-soft); border-color: var(--shu); }
+.ng-ask { text-align: center; font-family: var(--read); color: var(--ink); font-size: 84px; line-height: 1.2; margin: 10px 0 0; }
+.ng-ask.text { font: 700 28px/1.3 var(--ui); margin: 18px 0 4px; }
+.ng-score { display: flex; justify-content: space-between; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+.ng-chars button:focus-visible, .ng-set:focus-visible, .ng-mode:focus-visible, .ng-opts button:focus-visible, .ng-seg button:focus-visible { outline: 3px solid #fda4af; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .ng-draw { animation: none; stroke-dashoffset: 0; } }
