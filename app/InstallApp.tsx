@@ -19,6 +19,8 @@ export default function InstallApp() {
       const p = cap && typeof cap.getPlatform === "function" ? cap.getPlatform() : "web";
       return p === "ios" || p === "android";
     })();
+    // どのページでも、アプリの中だけの見た目（時計と重ならない余白など）を効かせる
+    if (inStoreApp) document.documentElement.classList.add("ng-native");
     const standalone =
       inStoreApp ||
       window.matchMedia("(display-mode: standalone)").matches ||
