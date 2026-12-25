@@ -155,7 +155,7 @@ export default function MyWorkPage() {
       .td-sec{display:flex;justify-content:space-between;align-items:baseline;margin:28px 2px 12px;line-height:1.3}
       .td-sec h2{font-size:17px;font-weight:800;margin:0;color:var(--ink)}
       .td-sec a{font-size:13px;color:var(--muted);text-decoration:none}
-      .td-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:1fr 1fr auto;gap:12px}
+      .td-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;gap:12px}
       .td-card{margin-top:28px}
       .td-card + .td-card{margin-top:12px}
       .td .ng-panel{margin-bottom:0}
@@ -204,7 +204,6 @@ export default function MyWorkPage() {
       <button className="td-tile" onClick={() => go('/my/words')}><i className="c2"><Icon d={ICON.words} /></i><span>Words<small>{guest ? 'Your own word list' : wordsDue ? `${wordsDue} due today` : 'Your word list'}</small></span></button>
       <button className="td-tile" onClick={() => go('/my/review')}><i className="c3"><Icon d={ICON.review} /></i><span>Review<small>{guest ? 'What you got wrong' : due ? `${due} waiting` : 'All caught up'}</small></span></button>
       <a className="td-tile" href="/jlpt/purchase"><i className="c4"><Icon d={ICON.test} /></i><span>Mock tests<small>JLPT, with listening</small></span></a>
-      <button className="td-tile" style={{ gridColumn: '1 / -1' }} onClick={() => go('/my/letters')}><i className="c5"><Icon d={ICON.pen} /></i><span>Kana and kanji<small>Handwriting, quiz and a stroke game</small></span></button>
     </div>
   )
 
