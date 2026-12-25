@@ -125,6 +125,7 @@ export default function MyWorkPage() {
     story: 'M5 4.5h9.5A2.5 2.5 0 0 1 17 7v13H7.5A2.5 2.5 0 0 1 5 17.5zM17 7h2v13M8.5 9h5M8.5 12.5h5',
     words: 'M4 6h11v12H4zM15 9h5v9h-5M7 10h5M7 13.5h3.5',
     review: 'M20 12a8 8 0 1 1-2.3-5.6M20 4v4.5h-4.5',
+    pen: 'M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19zM14.5 6.5l3 3',
     test: 'M7 4h10v16H7zM9.5 8.5h5M9.5 12h5M9.5 15.5h3',
     chevron: 'M9 6l6 6-6 6',
   }
@@ -184,7 +185,7 @@ export default function MyWorkPage() {
       .td-day.on i{background:linear-gradient(135deg,#fb7185,#f472b6);color:#fff}
       .td-day.on i svg{width:16px;height:16px;stroke:#fff;stroke-width:2.6}
       .td-day.today span{color:#e11d48}
-      .c1{background:#ffe4e6;color:#e11d48}.c2{background:#e0f2fe;color:#0369a1}.c3{background:#fef3c7;color:#b45309}.c4{background:#ede9fe;color:#6d28d9}
+      .c1{background:#ffe4e6;color:#e11d48}.c2{background:#e0f2fe;color:#0369a1}.c3{background:#fef3c7;color:#b45309}.c4{background:#ede9fe;color:#6d28d9}.c5{background:#dcfce7;color:#15803d}
     `}</style>
   )
 
@@ -203,6 +204,7 @@ export default function MyWorkPage() {
       <button className="td-tile" onClick={() => go('/my/words')}><i className="c2"><Icon d={ICON.words} /></i><span>Words<small>{guest ? 'Your own word list' : wordsDue ? `${wordsDue} due today` : 'Your word list'}</small></span></button>
       <button className="td-tile" onClick={() => go('/my/review')}><i className="c3"><Icon d={ICON.review} /></i><span>Review<small>{guest ? 'What you got wrong' : due ? `${due} waiting` : 'All caught up'}</small></span></button>
       <a className="td-tile" href="/jlpt/purchase"><i className="c4"><Icon d={ICON.test} /></i><span>Mock tests<small>JLPT, with listening</small></span></a>
+      <button className="td-tile" style={{ gridColumn: '1 / -1' }} onClick={() => go('/my/letters')}><i className="c5"><Icon d={ICON.pen} /></i><span>Kana and kanji<small>Handwriting, quiz and a stroke game</small></span></button>
     </div>
   )
 
