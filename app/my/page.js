@@ -125,6 +125,7 @@ export default function MyWorkPage() {
     story: 'M5 4.5h9.5A2.5 2.5 0 0 1 17 7v13H7.5A2.5 2.5 0 0 1 5 17.5zM17 7h2v13M8.5 9h5M8.5 12.5h5',
     words: 'M4 6h11v12H4zM15 9h5v9h-5M7 10h5M7 13.5h3.5',
     review: 'M20 12a8 8 0 1 1-2.3-5.6M20 4v4.5h-4.5',
+    pen: 'M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19zM14.5 6.5l3 3',
     test: 'M7 4h10v16H7zM9.5 8.5h5M9.5 12h5M9.5 15.5h3',
     chevron: 'M9 6l6 6-6 6',
   }
@@ -143,22 +144,25 @@ export default function MyWorkPage() {
         background:radial-gradient(circle,rgba(251,113,133,.45),rgba(244,114,182,0) 70%)}
       .td-hero small{display:block;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#fda4af}
       .td-hero b{display:block;font-size:22px;line-height:1.25;margin:6px 0 4px}
-      .td-hero p{margin:0 0 16px;color:#cbd5e1;font-size:14px;max-width:34ch}
+      .td-hero p{margin:0 0 16px;color:#cbd5e1;font-size:14px;line-height:1.5;max-width:34ch}
       .td-hero .ng-btn{position:relative;z-index:1}
-      .td-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0 22px}
+      .td-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0}
       .td-stat{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 12px 10px;text-align:left;cursor:pointer;
         font:inherit;color:inherit;min-height:44px}
       .td-stat strong{display:block;font-size:24px;font-weight:800;color:var(--ink);line-height:1.1}
-      .td-stat span{font-size:12px;color:var(--muted)}
+      .td-stat span{display:block;margin-top:4px;font-size:12px;line-height:1.35;color:var(--muted)}
       .td-stat.hot strong{color:#e11d48}
-      .td-sec{display:flex;justify-content:space-between;align-items:baseline;margin:22px 2px 10px}
+      .td-sec{display:flex;justify-content:space-between;align-items:baseline;margin:28px 2px 12px;line-height:1.3}
       .td-sec h2{font-size:17px;font-weight:800;margin:0;color:var(--ink)}
       .td-sec a{font-size:13px;color:var(--muted);text-decoration:none}
-      .td-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+      .td-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:1fr 1fr auto;gap:12px}
+      .td-card{margin-top:28px}
+      .td-card + .td-card{margin-top:12px}
+      .td .ng-panel{margin-bottom:0}
       .td-tile{display:flex;gap:12px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;
-        text-decoration:none;color:var(--ink);font-weight:700;font-size:15px;min-height:64px;cursor:pointer;font-family:inherit;text-align:left}
+        text-decoration:none;color:var(--ink);font-weight:700;font-size:15px;line-height:1.35;min-height:72px;cursor:pointer;font-family:inherit;text-align:left}
       .td-tile i{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;flex:none}
-      .td-tile small{display:block;font-weight:500;font-size:12px;color:var(--muted)}
+      .td-tile small{display:block;margin-top:2px;font-weight:500;font-size:12px;line-height:1.4;color:var(--muted)}
       .td-list{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}
       .td-row{display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid var(--line);text-decoration:none;color:var(--ink);
         width:100%;background:none;border-left:0;border-right:0;border-bottom:0;font:inherit;text-align:left;cursor:pointer;min-height:60px}
@@ -171,7 +175,7 @@ export default function MyWorkPage() {
       .td-row .r.ok{color:#15803d}
       .td-row > svg{color:#cbd5e1;width:18px;height:18px}
       .td-stat.fire strong{color:#ea580c}
-      .td-week{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 14px 12px;margin:-8px 0 8px}
+      .td-week{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 14px 12px;margin:0}
       .td-week-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:10px}
       .td-week-h b{font-size:15px;color:var(--ink)}.td-week-h span{font-size:12px;color:var(--muted);text-align:right}
       .td-week-row{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
@@ -181,7 +185,7 @@ export default function MyWorkPage() {
       .td-day.on i{background:linear-gradient(135deg,#fb7185,#f472b6);color:#fff}
       .td-day.on i svg{width:16px;height:16px;stroke:#fff;stroke-width:2.6}
       .td-day.today span{color:#e11d48}
-      .c1{background:#ffe4e6;color:#e11d48}.c2{background:#e0f2fe;color:#0369a1}.c3{background:#fef3c7;color:#b45309}.c4{background:#ede9fe;color:#6d28d9}
+      .c1{background:#ffe4e6;color:#e11d48}.c2{background:#e0f2fe;color:#0369a1}.c3{background:#fef3c7;color:#b45309}.c4{background:#ede9fe;color:#6d28d9}.c5{background:#dcfce7;color:#15803d}
     `}</style>
   )
 
@@ -199,7 +203,8 @@ export default function MyWorkPage() {
       <button className="td-tile" onClick={() => go('/my/stories')}><i className="c1"><Icon d={ICON.story} /></i><span>Stories<small>N5 to N1, with audio</small></span></button>
       <button className="td-tile" onClick={() => go('/my/words')}><i className="c2"><Icon d={ICON.words} /></i><span>Words<small>{guest ? 'Your own word list' : wordsDue ? `${wordsDue} due today` : 'Your word list'}</small></span></button>
       <button className="td-tile" onClick={() => go('/my/review')}><i className="c3"><Icon d={ICON.review} /></i><span>Review<small>{guest ? 'What you got wrong' : due ? `${due} waiting` : 'All caught up'}</small></span></button>
-      <a className="td-tile" href="/jlpt/purchase"><i className="c4"><Icon d={ICON.test} /></i><span>JLPT mock tests<small>Official format</small></span></a>
+      <a className="td-tile" href="/jlpt/purchase"><i className="c4"><Icon d={ICON.test} /></i><span>Mock tests<small>JLPT, with listening</small></span></a>
+      <button className="td-tile" style={{ gridColumn: '1 / -1' }} onClick={() => go('/my/letters')}><i className="c5"><Icon d={ICON.pen} /></i><span>Kana and kanji<small>Handwriting, quiz and a stroke game</small></span></button>
     </div>
   )
 
@@ -228,7 +233,7 @@ export default function MyWorkPage() {
         </div>
         <Reminder />
 
-        <a className="td-tile" href="https://nihongo-world.com/lesson/" style={{ marginTop: 22, background: '#1e293b', color: '#fff', border: 0 }}>
+        <a className="td-tile td-card" href="https://nihongo-world.com/lesson/" style={{ background: '#1e293b', color: '#fff', border: 0 }}>
           <i style={{ background: 'rgba(251,113,133,.18)', color: '#fda4af' }}><Icon d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5c1.2-3.6 4-5.5 7.5-5.5s6.3 1.9 7.5 5.5" /></i>
           <span>Learn with a teacher<small style={{ color: '#cbd5e1' }}>Lessons online or in London and Manchester, all teachers raised in Japan</small></span>
         </a>
@@ -254,7 +259,7 @@ export default function MyWorkPage() {
         <div className="td-stats">
           <button className={'td-stat' + (due ? ' hot' : '')} onClick={() => go('/my/review')}><strong>{due}</strong><span>to review</span></button>
           <button className={'td-stat' + (wordsDue ? ' hot' : '')} onClick={() => go('/my/words')}><strong>{wordsDue}</strong><span>words due</span></button>
-          <button className={'td-stat' + (streak ? ' fire' : '')} onClick={() => document.getElementById('week')?.scrollIntoView({ behavior: 'smooth' })}><strong>{streak}</strong><span>{streak === 1 ? 'day in a row' : 'days in a row'}</span></button>
+          <button className={'td-stat' + (streak ? ' fire' : '')} onClick={() => document.getElementById('week')?.scrollIntoView({ behavior: 'smooth' })}><strong>{streak}</strong><span>day streak</span></button>
         </div>
 
         <div className="td-week" id="week">
@@ -299,7 +304,7 @@ export default function MyWorkPage() {
 
         <Reminder />
 
-        <a className="td-tile" href="https://nihongo-world.com/lesson/" style={{ marginTop: 22, background: '#1e293b', color: '#fff', border: 0 }}>
+        <a className="td-tile td-card" href="https://nihongo-world.com/lesson/" style={{ background: '#1e293b', color: '#fff', border: 0 }}>
           <i style={{ background: 'rgba(251,113,133,.18)', color: '#fda4af' }}><Icon d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5c1.2-3.6 4-5.5 7.5-5.5s6.3 1.9 7.5 5.5" /></i>
           <span>Learn with a teacher<small style={{ color: '#cbd5e1' }}>Lessons online or in London and Manchester, all teachers raised in Japan</small></span>
         </a>
