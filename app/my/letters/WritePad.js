@@ -11,7 +11,7 @@ const HINT = {
 const line = pts => 'M' + pts.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L')
 
 // 1字を書くマス。mode: 'trace'（お手本あり）/ 'memory'（お手本なし）
-// 線を1本書くたびに、形、向き、順番を見る。書き終わると onDone(ミスの数)。
+// 線を1本書くたびに、形、向き、順番を見る。書き終わると onDone(ミスの数, 書き順を見た回数)。
 export default function WritePad({ ch, mode, onDone }) {
   const [paths, setPaths] = useState(null)
   const [ink, setInk] = useState([])        // 通った線（書いた人の字のまま残す）
@@ -19,7 +19,7 @@ export default function WritePad({ ch, mode, onDone }) {
   const [msg, setMsg] = useState('')
   const [miss, setMiss] = useState(0)       // この線のミス
   const [play, setPlay] = useState(0)       // 書き順の再生
-  const live = useRef(null), svg = useRef(null), pts = useRef(null), models = useRef([]), total = useRef(0)
+  const live = useRef(null), svg = useRef(null), pts = useRef(null), models = useRef([]), total = useRef(0), peek = useRef(0)
 
   useEffect(() => {
     let on = true
@@ -54,7 +54,7 @@ export default function WritePad({ ch, mode, onDone }) {
     if (r === 'ok') {
       const n = [...ink, line(s)]
       setInk(n); setMsg(''); setMiss(0)
-      if (n.length === paths.length) onDone(total.current)
+      if (n.length === paths.length) onDone(total.current, peek.current)
     } else { total.current++; setMiss(m => m + 1); setMsg(HINT[r]); setBad(line(s)) }
   }
 
@@ -78,7 +78,7 @@ export default function WritePad({ ch, mode, onDone }) {
       </svg>
       <div className="ng-padbar">
         <span role="status">{msg || (paths ? `Stroke ${Math.min(at + 1, paths.length)} of ${paths.length}` : 'Loading…')}</span>
-        <button className="ng-mini" disabled={!paths} onClick={() => { if (!finished && mode === 'memory') total.current++; setPlay(p => p + 1) }}>Show stroke order</button>
+        <button className="ng-mini" disabled={!paths} onClick={() => { if (!finished && mode === 'memory') { total.current++; peek.current++ } setPlay(p => p + 1) }}>Show stroke order</button>
       </div>
     </div>
   )

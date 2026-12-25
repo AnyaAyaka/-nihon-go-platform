@@ -31,3 +31,7 @@
 .ng-score { display: flex; justify-content: space-between; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
 .ng-chars button:focus-visible, .ng-set:focus-visible, .ng-mode:focus-visible, .ng-opts button:focus-visible, .ng-seg button:focus-visible { outline: 3px solid #fda4af; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .ng-draw { animation: none; stroke-dashoffset: 0; } }
+.ng-cells { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; margin: 12px 0 0; }
+.ng-cells span { display: grid; place-items: center; width: 38px; height: 38px; border: 1px solid var(--line); border-radius: 9px; background: #fff; font: 500 22px/1 var(--read); color: #cbd5e1; }
+.ng-cells .done { color: var(--ink); }
+.ng-cells .now { border: 2px solid #fb7185; }

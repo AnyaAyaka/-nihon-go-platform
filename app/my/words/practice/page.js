@@ -8,6 +8,14 @@ import KanjiStrokes from '../../../components/KanjiStrokes'
 import { speak } from '../../../../lib/speak'
 import '../../../ng-ui.css'
 import { markStudy } from '../../../../lib/study'
+import WriteWord, { canWrite, lettersOf } from '../WriteWord'
+
+// 最後の「書く」問題を手書きにするか、キーボードにするか。スマホは手書き、パソコンはキーボードが最初。選んだほうを覚える。
+const HAND = 'ng-write-by'
+function prefersHand() {
+  try { const v = localStorage.getItem(HAND); if (v) return v === 'hand' } catch {}
+  return window.matchMedia?.('(pointer: coarse)').matches || false
+}
 
 // 単語のクイズ。1語につき1問。覚えてくるほど問題が難しくなる：
 //   箱0 → 単語を見て意味を選ぶ
@@ -56,6 +64,9 @@ export default function PracticePage() {
   const [pool, setPool] = useState([])
   const done = useRef(new Set())
   const input = useRef(null)
+  const [hand, setHand] = useState(false)
+  useEffect(() => { setHand(prefersHand()) }, [])
+  const by = h => { setHand(h); try { localStorage.setItem(HAND, h ? 'hand' : 'type') } catch {} }
 
   useEffect(() => { load() }, [])
   useEffect(() => { if (input.current) input.current.focus() }, [at])
@@ -80,12 +91,12 @@ export default function PracticePage() {
   const picked = picks[at] ?? null
   const setPicked = v => setPicks(p => ({ ...p, [at]: v }))
 
-  async function answer(choice) {
+  async function answer(choice, drawn) {
     if (picked !== null) return
-    const right = q.kind === 'write'
+    const right = drawn !== undefined ? drawn : q.kind === 'write'
       ? same(choice, q.w.term) || (q.w.reading && same(choice, q.w.reading))
       : choice === q.a
-    setPicked({ choice, right })
+    setPicked({ choice, right, drawn: drawn !== undefined })
 
     if (!right && !q.again) setQs(list => [...list, { ...build(q.w, pool), again: true }])
     if (done.current.has(q.w.id)) return
@@ -157,6 +168,8 @@ export default function PracticePage() {
   )
 
   const total = qs.length
+  // この問題を手書きで出すか（答えたあとは、答えたときのやり方のまま）
+  const draw = q.kind === 'write' && canWrite(q.w) && (picked ? !!picked.drawn : hand)
   return (
     <div className="ng">
       <div className="ng-wrap ng-app" style={{ maxWidth: 680 }}>
@@ -172,7 +185,7 @@ export default function PracticePage() {
         )}
 
         <div className="ng-panel">
-          <div className="ng-tag">{q.label}{q.again ? ' · once more' : ''}</div>
+          <div className="ng-tag">{draw ? 'Write it by hand' : q.label}{q.again ? ' · once more' : ''}</div>
           {q.kind === 'listen' ? (
             <button className="ng-say big" onClick={() => speak(q.w)} aria-label="Play the word again">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" /><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" /></svg>
@@ -204,7 +217,17 @@ export default function PracticePage() {
                   border: '1px solid ' + (right ? '#15803d' : wrong ? 'var(--shu)' : 'var(--line)')
                 }}>{o}</button>
             )
-          }) : (
+          }) : draw ? (picked === null && (
+            <>
+              {q.w.reading && q.w.reading !== q.w.term && <p className="hint" style={{ margin: 0 }}>{q.w.reading}</p>}
+              <WriteWord key={at} word={q.w} mode="memory" pause={900}
+                onDone={({ miss, peek }) => answer(q.w.term, !peek && miss <= lettersOf(q.w).length)} />
+              <div style={{ display: 'flex', justifyContent: 'center', gap: 6, flexWrap: 'wrap' }}>
+                <button className="ng-mini" onClick={() => answer('', false)}>I don’t know</button>
+                <button className="ng-mini" onClick={() => by(false)}>Type instead</button>
+              </div>
+            </>
+          )) : (<>
             <form onSubmit={e => { e.preventDefault(); if (typed.trim()) answer(typed) }}
               style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
               <input ref={input} className="ng-input" style={{ flex: 1, minWidth: 0, fontSize: 18 }} value={picked ? picked.choice : typed}
@@ -212,6 +235,8 @@ export default function PracticePage() {
                 autoComplete="off" autoCapitalize="off" spellCheck={false} lang="ja" />
               <button className="ng-btn" disabled={picked !== null}>Check</button>
             </form>
+            {picked === null && canWrite(q.w) && <button className="ng-mini" style={{ marginTop: 6 }} onClick={() => by(true)}>Write by hand instead</button>}
+          </>
           )}
 
           {picked !== null && (
