@@ -19,7 +19,7 @@ const TABS = [
     icon: <path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5c1.2-3.6 4-5.5 7.5-5.5s6.3 1.9 7.5 5.5" /> },
 ]
 
-const FOCUS = [/^\/my\/words\/practice/, /^\/my\/test\//, /^\/my\/drill\//, /^\/my\/letters\/./]
+const FOCUS = [/^\/my\/words\/(practice|write)/, /^\/my\/test\//, /^\/my\/drill\//, /^\/my\/letters\/./]
 
 export default function AppTabs() {
   const path = usePathname() || ''

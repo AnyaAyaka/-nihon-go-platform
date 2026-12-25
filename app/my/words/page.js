@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation'
 import KanjiStrokes, { kanjiIn } from '../../components/KanjiStrokes'
 import '../../ng-ui.css'
 import { speak } from '../../../lib/speak'
+import { canWrite } from './WriteWord'
 
 // 自分の単語帳：講師が出した単語と、自分で足した単語。
 // 自分で足すのは25語まで無料。そこから先は Reader Pass（レッスンの生徒は無料のまま）。
@@ -170,6 +171,7 @@ export default function WordsPage() {
         {kanjiIn(w.term).length > 0 && (
           <button className="ng-mini" onClick={() => setOpen(o => o === w.id ? null : w.id)}>{open === w.id ? 'Close strokes' : 'Stroke order'}</button>
         )}
+        {canWrite(w) && <button className="ng-mini" onClick={() => router.push('/my/words/write?id=' + w.id)} aria-label={`Write ${w.term} by hand`}>Write it</button>}
         {w.source === 'self' && <button className="ng-mini" style={{ color: 'var(--muted)' }} onClick={() => remove(w.id)} aria-label={`Delete ${w.term}`}>Delete</button>}
       </div>
       {open === w.id && <KanjiStrokes text={w.term} />}
@@ -189,7 +191,13 @@ export default function WordsPage() {
             <small>{due ? 'Due today' : 'Extra practice'}</small>
             <b>{due ? `${due} ${due === 1 ? 'word' : 'words'} to practise` : 'All caught up'}</b>
             <p>{due ? 'A short quiz. It takes a few minutes.' : 'Nothing is due today. You can still practise.'}</p>
+            <div className="ng-cta" style={{ position: 'relative', zIndex: 1 }}>
             <button className="ng-btn" onClick={() => router.push('/my/words/practice')}>Start practice</button>
+            {words.some(canWrite) && (
+              <button className="ng-btn ghost" style={{ background: 'transparent', color: '#fff', borderColor: 'rgba(255,255,255,.45)' }}
+                onClick={() => router.push('/my/words/write')}>Write by hand</button>
+            )}
+            </div>
           </div>
         )}
 
@@ -286,6 +294,9 @@ export default function WordsPage() {
           <div className="ng-panel">
             <h2>From your teacher</h2>
             <p className="hint" style={{ margin: '4px 0 8px' }}>Words set after your lessons. These do not count towards your free words.</p>
+            {teacher.some(canWrite) && (
+              <button className="ng-btn ghost" style={{ margin: '4px 0 12px' }} onClick={() => router.push('/my/words/write?from=teacher')}>Write these by hand</button>
+            )}
             {teacher.map(row)}
           </div>
         )}
@@ -306,6 +317,10 @@ export default function WordsPage() {
             </p>
           </div>
         )}
+
+        <p className="hint" style={{ margin: '20px 2px 0' }}>
+          New to Japanese? <a href="/my/letters">Practise hiragana, katakana and N5 kanji</a>
+        </p>
       </div>
     </div>
   )
