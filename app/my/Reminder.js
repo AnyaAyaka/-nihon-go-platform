@@ -60,13 +60,15 @@ export default function Reminder() {
   if (!show) return null
 
   return (
-    <div className="ng-panel">
-      <h2>Daily reminder</h2>
-      <p className="hint" style={{ margin: '4px 0 12px' }}>A nudge at the same time every day.</p>
-      <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
-        <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-          <input type="checkbox" checked={on} onChange={e => apply(e.target.checked, time)} />
-          Remind me every day at
+    <div className="ng-panel td-card">
+      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center' }}>
+        <label style={{ display: 'flex', gap: 12, alignItems: 'center', minWidth: 0, minHeight: 44, cursor: 'pointer' }}>
+          <input type="checkbox" checked={on} onChange={e => apply(e.target.checked, time)}
+            style={{ width: 22, height: 22, margin: 0, flex: 'none', accentColor: '#e11d48' }} />
+          <span style={{ fontWeight: 700, fontSize: 15, lineHeight: 1.35, color: 'var(--ink)' }}>
+            Daily reminder
+            <small style={{ display: 'block', marginTop: 2, fontWeight: 500, fontSize: 12, color: 'var(--muted)' }}>Same time every day</small>
+          </span>
         </label>
         <input
           className="ng-input"
@@ -74,7 +76,7 @@ export default function Reminder() {
           aria-label="Reminder time"
           value={time}
           onChange={e => apply(on, e.target.value || time)}
-          style={{ width: 130 }}
+          style={{ width: 124, flex: 'none' }}
         />
       </div>
       {note && <p className="hint" style={{ margin: '10px 0 0' }}>{note}</p>}
