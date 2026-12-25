@@ -7,7 +7,6 @@ import '../../ng-ui.css'
 import './letters.css'
 
 // 文字の練習の入口。ログインなしでも使える。
-// 試作中：まだどのページからもリンクしていない。
 const GROUPS = ['Hiragana', 'Katakana', 'N5 kanji']
 
 export default function LettersPage() {
@@ -23,7 +22,8 @@ export default function LettersPage() {
 
   return (
     <div className="ng"><div className="ng-wrap ng-app" style={{ maxWidth: 720 }}>
-      <div className="ng-bar"><h1 className="ng-title">Letters<span>Kana and N5 kanji</span></h1></div>
+      <div className="ng-bar"><h1 className="ng-title">Kana and kanji<span>Hiragana, katakana and N5 kanji</span></h1>
+        <button className="ng-btn ghost ng-tabnav" onClick={() => router.push('/my')}>Today</button></div>
       {due > 0 && (
         <div className="ng-feature">
           <small>Due today</small>

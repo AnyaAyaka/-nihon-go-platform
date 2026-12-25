@@ -155,7 +155,7 @@ export default function MyWorkPage() {
       .td-sec{display:flex;justify-content:space-between;align-items:baseline;margin:28px 2px 12px;line-height:1.3}
       .td-sec h2{font-size:17px;font-weight:800;margin:0;color:var(--ink)}
       .td-sec a{font-size:13px;color:var(--muted);text-decoration:none}
-      .td-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;gap:12px}
+      .td-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:1fr 1fr auto;gap:12px}
       .td-card{margin-top:28px}
       .td-card + .td-card{margin-top:12px}
       .td .ng-panel{margin-bottom:0}
@@ -259,7 +259,7 @@ export default function MyWorkPage() {
         <div className="td-stats">
           <button className={'td-stat' + (due ? ' hot' : '')} onClick={() => go('/my/review')}><strong>{due}</strong><span>to review</span></button>
           <button className={'td-stat' + (wordsDue ? ' hot' : '')} onClick={() => go('/my/words')}><strong>{wordsDue}</strong><span>words due</span></button>
-          <button className={'td-stat' + (streak ? ' fire' : '')} onClick={() => document.getElementById('week')?.scrollIntoView({ behavior: 'smooth' })}><strong>{streak}</strong><span>{streak === 1 ? 'day in a row' : 'days in a row'}</span></button>
+          <button className={'td-stat' + (streak ? ' fire' : '')} onClick={() => document.getElementById('week')?.scrollIntoView({ behavior: 'smooth' })}><strong>{streak}</strong><span>day streak</span></button>
         </div>
 
         <div className="td-week" id="week">

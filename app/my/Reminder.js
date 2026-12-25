@@ -67,7 +67,7 @@ export default function Reminder() {
             style={{ width: 22, height: 22, margin: 0, flex: 'none', accentColor: '#e11d48' }} />
           <span style={{ fontWeight: 700, fontSize: 15, lineHeight: 1.35, color: 'var(--ink)' }}>
             Daily reminder
-            <small style={{ display: 'block', marginTop: 2, fontWeight: 500, fontSize: 12, color: 'var(--muted)' }}>Same time every day</small>
+            <small style={{ display: 'block', marginTop: 2, fontWeight: 500, fontSize: 12, color: 'var(--muted)' }}>Every day at</small>
           </span>
         </label>
         <input
@@ -76,7 +76,7 @@ export default function Reminder() {
           aria-label="Reminder time"
           value={time}
           onChange={e => apply(on, e.target.value || time)}
-          style={{ width: 124, flex: 'none' }}
+          style={{ width: 132, minWidth: 0, padding: '8px 10px', flex: 'none' }}
         />
       </div>
       {note && <p className="hint" style={{ margin: '10px 0 0' }}>{note}</p>}

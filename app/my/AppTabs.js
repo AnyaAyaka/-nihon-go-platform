@@ -7,7 +7,7 @@ import { isNativeApp } from '../../lib/native'
 // 生徒用ページの下に出すタブ。スマホの幅とストア版アプリで出す（パソコンの幅では出さない）。
 // 練習やテストの最中は、気が散らないように出さない。
 const TABS = [
-  { href: '/my', label: 'Today', match: p => p === '/my',
+  { href: '/my', label: 'Today', match: p => p === '/my' || p === '/my/letters',
     icon: <path d="M4 11.5 12 5l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z" /> },
   { href: '/my/stories', label: 'Stories', match: p => p.startsWith('/my/stories'),
     icon: <path d="M5 4.5h9.5A2.5 2.5 0 0 1 17 7v13H7.5A2.5 2.5 0 0 1 5 17.5zM17 7h2v13M8.5 9h5M8.5 12.5h5" /> },
