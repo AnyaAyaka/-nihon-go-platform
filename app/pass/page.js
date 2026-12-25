@@ -10,7 +10,7 @@ const FREE = [
   'All 199 stories on the website, with audio and translations',
   'N5 mini tests and grammar practice',
   'The first 5 mini tests at every level',
-  'JLPT Mock 01 for every level',
+  'JLPT Mock 01 for N5 to N2',
   'Up to 25 words of your own turned into quizzes, with kanji stroke order',
 ]
 const PAID = [
@@ -94,6 +94,12 @@ export default function PassPage() {
   }
 
   async function manage() {
+    // Google Play で買った人は、Play の定期購入の画面を開く
+    if (status?.pass?.source === 'play_store') {
+      const sku = status.pass.plan === 'year' ? 'reader_pass_year' : 'reader_pass_month'
+      window.location.href = `https://play.google.com/store/account/subscriptions?sku=${sku}&package=com.nihongoworld.app`
+      return
+    }
     setBusy('portal'); setMsg('')
     const r = await fetch('/api/pass/portal', { method: 'POST', headers: { Authorization: `Bearer ${session.access_token}` } })
     const out = await r.json().catch(() => ({}))

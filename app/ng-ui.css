@@ -181,3 +181,5 @@
 
 /* ストア版アプリ：時計や電池の表示と、画面の一番上の文字が重ならないようにする */
 html.ng-native body { padding-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px)); background: #f8fafc; }
+html.ng-native body::before { content: ""; position: fixed; z-index: 60; top: 0; left: 0; right: 0;
+  height: var(--safe-area-inset-top, env(safe-area-inset-top, 0px)); background: #f8fafc; }
