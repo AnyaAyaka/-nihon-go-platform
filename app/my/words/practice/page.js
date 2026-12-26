@@ -2,55 +2,19 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { supabase } from '../../../../lib/supabase'
-import { GAP, localDay, same } from '../../../../lib/vocab'
+import { GAP, localDay } from '../../../../lib/vocab'
 import { useRouter } from 'next/navigation'
 import KanjiStrokes from '../../../components/KanjiStrokes'
 import { speak } from '../../../../lib/speak'
 import '../../../ng-ui.css'
 import { markStudy } from '../../../../lib/study'
-import WriteWord, { canWrite, lettersOf } from '../WriteWord'
+import { makeQuiz, ask } from '../../../../lib/quiz-words'
 
-// 最後の「書く」問題を手書きにするか、キーボードにするか。スマホは手書き、パソコンはキーボードが最初。選んだほうを覚える。
-const HAND = 'ng-write-by'
-function prefersHand() {
-  try { const v = localStorage.getItem(HAND); if (v) return v === 'hand' } catch {}
-  return window.matchMedia?.('(pointer: coarse)').matches || false
-}
-
-// 単語のクイズ。1語につき1問。覚えてくるほど問題が難しくなる：
-//   箱0 → 単語を見て意味を選ぶ
-//   （漢字の語だけ）→ 漢字を見て読みを選ぶ
-//   次 → 意味を見て単語を選ぶ
-//   最後 → 意味を見て書く
-// まちがえた語はこの回の最後にもう一度出る。記録に残るのは最初の答えだけ。
-const sh = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1));[a[i], a[j]] = [a[j], a[i]] } return a }
-
-function build(w, all) {
-  const others = sh(all.filter(x => x.id !== w.id))
-  // 漢字に読みが付いている語は、「読みを選ぶ」の段が1つ増える
-  const kanji = /[\u4e00-\u9fff]/.test(w.term) && !!w.reading
-  const readings = [...new Set(others.map(x => x.reading).filter(r => r && r !== w.reading))]
-  const steps = kanji && readings.length ? ['meaning', 'listen', 'reading', 'word', 'write'] : ['meaning', 'listen', 'word', 'write']
-  const kind = all.length < 2 ? 'write' : steps[Math.min(w.box, steps.length - 1)]
-  if (kind === 'reading') {
-    const o = sh([w.reading, ...readings.slice(0, 3)])
-    return { w, kind, label: 'How do you read this?', q: w.term, o, a: w.reading }
-  }
-  if (kind === 'listen') {
-    const o = sh([w.meaning, ...[...new Set(others.map(x => x.meaning))].filter(m => m !== w.meaning).slice(0, 3)])
-    return { w, kind, label: 'Listen. What does it mean?', q: '', o, a: w.meaning }
-  }
-  if (kind === 'meaning') {
-    const o = sh([w.meaning, ...[...new Set(others.map(x => x.meaning))].filter(m => m !== w.meaning).slice(0, 3)])
-    return { w, kind, label: 'What does this mean?', q: w.term, sub: w.reading, o, a: w.meaning }
-  }
-  if (kind === 'word') {
-    const o = sh([w.term, ...[...new Set(others.map(x => x.term))].filter(t => t !== w.term).slice(0, 3)])
-    return { w, kind, label: 'Which word is it?', q: w.meaning, o, a: w.term }
-  }
-  return { w, kind, label: w.reading ? 'Write it in Japanese (kana is fine)' : 'Write the word', q: w.meaning, a: w.term }
-}
-
+// 単語のクイズ。全部選択式。
+// 1つの単語が、意味 → 聞き取り、逆向き、読み と形を変えて何度か出る。
+// まちがえた問題は、この回の最後にもう一度出る。
+// 記録：その語を全部まちがえずに答えたら次の箱へ。1回でもまちがえたら明日また出る。
+// 手で書く練習は /my/words/write（クイズには混ぜない）。
 export default function PracticePage() {
   const router = useRouter()
   const [loading, setLoading] = useState(true)
@@ -58,21 +22,19 @@ export default function PracticePage() {
   const [at, setAt] = useState(0)
   // 問題ごとの答え。前の問題に戻ったときは、そのときの答えを見せる（答え直しはしない）
   const [picks, setPicks] = useState({})
-  const [typed, setTyped] = useState('')
   const [tally, setTally] = useState({ ok: 0, no: 0 })
   const [extra, setExtra] = useState(false)
   const [pool, setPool] = useState([])
+  const [missed, setMissed] = useState([])
   const done = useRef(new Set())
-  const input = useRef(null)
-  const [hand, setHand] = useState(false)
-  useEffect(() => { setHand(prefersHand()) }, [])
-  const by = h => { setHand(h); try { localStorage.setItem(HAND, h ? 'hand' : 'type') } catch {} }
 
   useEffect(() => { load() }, [])
-  useEffect(() => { if (input.current) input.current.focus() }, [at])
-  // 聞き取りの問題は、出たらすぐに読み上げる
-  // 最初の問題が聞き取りなら、少し待って読み上げる（2問目からは「次へ」を押したときに読む）
-  useEffect(() => { if (at === 0 && qs[0]?.kind === 'listen') setTimeout(() => speak(qs[0].w), 300) }, [qs.length])
+  // 意味を選ぶ問題と聞き取りは、出たらすぐに読み上げる
+  const aloud = x => { if (x && (x.kind === 'listen' || x.kind === 'meaning')) speak(x.w) }
+  useEffect(() => { if (!loading) setTimeout(() => aloud(qs[0]), 300) }, [loading])
+  // 正解したら、少し待って自動で次へ進む。まちがえたときは、答えを見て自分で進む
+  const auto = useRef(null)
+  useEffect(() => () => clearTimeout(auto.current), [])
 
   async function load() {
     const { data: { session } } = await supabase.auth.getSession()
@@ -83,7 +45,7 @@ export default function PracticePage() {
     // 今日の分がなければ、近いうちに出る語で練習する（記録の間隔は変えない）
     if (!pick.length) { pick = all.slice(0, 10); setExtra(true) }
     setPool(all)
-    setQs(sh(pick.slice(0, 20)).map(w => build(w, all)))
+    setQs(makeQuiz(pick.slice(0, 20), all))
     setLoading(false)
   }
 
@@ -91,21 +53,25 @@ export default function PracticePage() {
   const picked = picks[at] ?? null
   const setPicked = v => setPicks(p => ({ ...p, [at]: v }))
 
-  async function answer(choice, drawn) {
+  async function answer(choice) {
     if (picked !== null) return
-    const right = drawn !== undefined ? drawn : q.kind === 'write'
-      ? same(choice, q.w.term) || (q.w.reading && same(choice, q.w.reading))
-      : choice === q.a
-    setPicked({ choice, right, drawn: drawn !== undefined })
-
-    if (!right && !q.again) setQs(list => [...list, { ...build(q.w, pool), again: true }])
+    const right = choice === q.a
+    setPicked({ choice, right })
+    const said = q.kind === 'listen' || q.kind === 'meaning'
+    if (!said || !right) speak(q.w)
+    if (right) { const n = qs[at + 1]; auto.current = setTimeout(() => { aloud(n); setAt(at + 1) }, said ? 900 : 1300) }
+    if (q.again) return
+    if (!right) setQs(list => [...list, { ...ask(q.w, q.kind, pool), again: true }])
     if (done.current.has(q.w.id)) return
+    // 正解のときは、その語の問題が全部終わってから記録する。まちがえたらすぐ記録する
+    if (right && qs.slice(at + 1).some(x => x.w.id === q.w.id && !x.again)) return
     done.current.add(q.w.id)
     setTally(t => ({ ok: t.ok + (right ? 1 : 0), no: t.no + (right ? 0 : 1) }))
+    if (!right) setMissed(m => [...m, q.w])
+    markStudy()
     if (extra && right) return   // 前倒しの練習で正解しても、次の予定は早めない
 
     const box = right ? Math.min(q.w.box + 1, GAP.length - 1) : 0
-    markStudy()
     await supabase.from('vocab_words').update({
       box,
       due_on: right ? localDay(GAP[box]) : localDay(1),
@@ -117,26 +83,25 @@ export default function PracticePage() {
 
   function back() {
     if (at === 0) return
-    const b = qs[at - 1]
-    if (b && b.kind === 'listen') speak(b.w)
-    setTyped(''); setAt(i => i - 1)
+    clearTimeout(auto.current)
+    setAt(i => i - 1)
   }
 
   function next() {
-    const n = qs[at + 1]
-    if (n && n.kind === 'listen') speak(n.w)   // ボタンを押した流れで鳴らす（スマホは自動再生を止めるため）
-    setTyped(''); setAt(i => i + 1)
+    clearTimeout(auto.current)
+    if (!picks[at + 1]) aloud(qs[at + 1])
+    setAt(i => i + 1)
   }
 
-  // 同じ単語でもう一周（記録の間隔は変えない）
-  function again() {
+  // もう一周（記録の間隔は変えない）。list を渡すと、その語だけ
+  function again(list) {
     const ids = [...done.current]
-    const words = pool.filter(w => ids.includes(w.id))
+    const words = list || pool.filter(w => ids.includes(w.id))
     done.current = new Set()
-    setExtra(true); setTally({ ok: 0, no: 0 }); setPicks({}); setTyped('')
-    const list = sh(words).map(w => build(w, pool))
-    setQs(list); setAt(0)
-    if (list[0]?.kind === 'listen') speak(list[0].w)
+    clearTimeout(auto.current)
+    setExtra('again'); setTally({ ok: 0, no: 0 }); setPicks({}); setMissed([])
+    const list2 = makeQuiz(words, pool)
+    setQs(list2); aloud(list2[0]); setAt(0); window.scrollTo(0, 0)
   }
 
   if (loading) return <div className="ng"><div className="ng-wrap ng-app">Loading…</div></div>
@@ -155,12 +120,14 @@ export default function PracticePage() {
     <div className="ng"><div className="ng-wrap ng-app" style={{ maxWidth: 680 }}>
       <div className="ng-bar"><h1 className="ng-title">Practice<span>done</span></h1></div>
       <div className="ng-panel">
-        <p style={{ fontFamily: 'var(--read)', fontSize: '1.6rem', margin: 0 }}>{tally.ok} / {tally.ok + tally.no}</p>
+        <p style={{ fontSize: '1.7rem', fontWeight: 800, margin: 0, color: 'var(--ink)' }}>{tally.ok} of {tally.ok + tally.no} {tally.ok + tally.no === 1 ? 'word' : 'words'} with no mistakes</p>
+        {missed.length > 0 && <p style={{ fontSize: '1.4rem', margin: '10px 0 0' }}>{missed.map(w => w.term).join('　')}</p>}
         <p className="hint" style={{ margin: '8px 0 16px' }}>
-          Words you knew come back later, with a longer gap each time. Words you missed come back tomorrow.
+          {missed.length ? 'The ones you missed come back tomorrow.' : 'They come back later, with a longer gap each time.'}
         </p>
         <div className="ng-cta">
-          <button className="ng-btn" onClick={again}>Practise these again</button>
+          {missed.length > 0 && <button className="ng-btn" onClick={() => again(missed)}>Practise the ones I missed</button>}
+          <button className={'ng-btn' + (missed.length ? ' ghost' : '')} onClick={() => again()}>One more round</button>
           <button className="ng-btn ghost" onClick={() => router.push('/my/words')}>Back to Words</button>
         </div>
       </div>
@@ -168,8 +135,6 @@ export default function PracticePage() {
   )
 
   const total = qs.length
-  // この問題を手書きで出すか（答えたあとは、答えたときのやり方のまま）
-  const draw = q.kind === 'write' && canWrite(q.w) && (picked ? !!picked.drawn : hand)
   return (
     <div className="ng">
       <div className="ng-wrap ng-app" style={{ maxWidth: 680 }}>
@@ -180,12 +145,15 @@ export default function PracticePage() {
             <button className="ng-btn ghost" onClick={() => router.push('/my/words')}>Stop</button>
           </div>
         </div>
-        {extra && at === 0 && (
+        {extra === true && at === 0 && (
           <div className="ng-msg" style={{ marginBottom: 14 }}>Nothing is due today, so this is extra practice.</div>
         )}
 
+        <div style={{ height: 8, borderRadius: 8, background: '#e2e8f0', overflow: 'hidden', margin: '0 0 14px' }} aria-hidden="true">
+          <div style={{ height: '100%', width: (at + (picked ? 1 : 0)) / total * 100 + '%', background: 'linear-gradient(90deg,#fb7185,#f472b6)', transition: 'width .3s' }} />
+        </div>
         <div className="ng-panel">
-          <div className="ng-tag">{draw ? 'Write it by hand' : q.label}{q.again ? ' · once more' : ''}</div>
+          <div className="ng-tag">{q.label}{q.again ? ' · once more' : ''}</div>
           {q.kind === 'listen' ? (
             <button className="ng-say big" onClick={() => speak(q.w)} aria-label="Play the word again">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" /><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" /></svg>
@@ -203,7 +171,7 @@ export default function PracticePage() {
           )}
           {q.sub && <p className="hint" style={{ margin: '0 0 12px' }}>{q.sub}</p>}
 
-          {q.kind !== 'write' ? q.o.map(o => {
+          {q.o.map(o => {
             const shown = picked !== null
             const right = shown && o === q.a
             const wrong = shown && o === picked.choice && o !== q.a
@@ -212,32 +180,12 @@ export default function PracticePage() {
                 style={{
                   display: 'block', width: '100%', textAlign: 'left', font: 'inherit',
                   fontFamily: q.kind === 'word' ? 'var(--read)' : 'inherit', fontSize: '1.08rem',
-                  minHeight: 48, padding: '11px 13px', marginTop: 8, borderRadius: 8, background: right ? '#f0fdf4' : wrong ? 'var(--shu-soft)' : '#fff',
+                  minHeight: 58, padding: '14px 16px', marginTop: 10, borderRadius: 14, fontWeight: 600, lineHeight: 1.35, background: right ? '#f0fdf4' : wrong ? 'var(--shu-soft)' : '#fff',
                   cursor: shown ? 'default' : 'pointer', color: 'var(--ink)',
-                  border: '1px solid ' + (right ? '#15803d' : wrong ? 'var(--shu)' : 'var(--line)')
+                  border: '2px solid ' + (right ? '#15803d' : wrong ? 'var(--shu)' : 'var(--line)')
                 }}>{o}</button>
             )
-          }) : draw ? (picked === null && (
-            <>
-              {q.w.reading && q.w.reading !== q.w.term && <p className="hint" style={{ margin: 0 }}>{q.w.reading}</p>}
-              <WriteWord key={at} word={q.w} mode="memory" pause={900}
-                onDone={({ miss, peek }) => answer(q.w.term, !peek && miss <= lettersOf(q.w).length)} />
-              <div style={{ display: 'flex', justifyContent: 'center', gap: 6, flexWrap: 'wrap' }}>
-                <button className="ng-mini" onClick={() => answer('', false)}>I don’t know</button>
-                <button className="ng-mini" onClick={() => by(false)}>Type instead</button>
-              </div>
-            </>
-          )) : (<>
-            <form onSubmit={e => { e.preventDefault(); if (typed.trim()) answer(typed) }}
-              style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
-              <input ref={input} className="ng-input" style={{ flex: 1, minWidth: 0, fontSize: 18 }} value={picked ? picked.choice : typed}
-                disabled={picked !== null} onChange={e => setTyped(e.target.value)} aria-label="Your answer"
-                autoComplete="off" autoCapitalize="off" spellCheck={false} lang="ja" />
-              <button className="ng-btn" disabled={picked !== null}>Check</button>
-            </form>
-            {picked === null && canWrite(q.w) && <button className="ng-mini" style={{ marginTop: 6 }} onClick={() => by(true)}>Write by hand instead</button>}
-          </>
-          )}
+          })}
 
           {picked !== null && (
             <>
